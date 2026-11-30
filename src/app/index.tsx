@@ -1,98 +1,161 @@
-import * as Device from "expo-device";
-import { Platform, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { AnimatedIcon } from "@/components/animated-icon";
-import { HintRow } from "@/components/hint-row";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { WebBadge } from "@/components/web-badge";
-import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+// Dummy Notes Data
+const notes = [
+  {
+    id: "1",
+    title: "Project Ideas",
+    content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, ...",
+  },
+  {
+    id: "2",
+    title: "Shopping List",
+    content: "Lorem ipsum dolor sit amet, consectetur list, wopnung slit t....",
+  },
+  {
+    id: "3",
+    title: "To-Do: Weekend",
+    content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, ...",
+  },
+  {
+    id: "4",
+    title: "Meeting Minutes",
+    content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, ...",
+  },
+];
 
-function getDevMenuHint() {
-  if (Platform.OS === "web") {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === "android" ? "cmd+m (or ctrl+m)" : "cmd+d";
+export default function Dashboard() {
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <SafeAreaView className="flex-1 bg-slate-50">
+      {/* Background Gradient */}
+      <LinearGradient
+        colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
+        className="absolute top-0 bottom-0 left-0 right-0"
+      />
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        className="px-5 pb-[100px]"
+        style={{ paddingTop: Platform.OS === "android" ? 40 : 20 }}
+      >
+        {/* Header Section */}
+        <View className="flex-row justify-between items-center mb-6">
+          <View>
+            <Text className="text-base text-slate-600 font-medium mb-1">
+              Hello, Dear!
+            </Text>
+            <View className="flex-row items-center gap-2">
+              <Ionicons name="document-text" size={24} color="#8b5cf6" />
+              <Text className="text-2xl font-bold text-violet-700">
+                NoteNexus
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-slate-200">
+            <Text className="text-white text-lg font-bold">A</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Search Bar */}
+        <View
+          className="flex-row items-center bg-white rounded-2xl px-3 py-2.5 mb-6"
+          style={{
+            shadowColor: "#8b5cf6",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            elevation: 3,
+          }}
+        >
+          <Feather name="search" size={20} color="#64748b" className="mr-2" />
+          <TextInput
+            placeholder="Search notes or Ask AI..."
+            placeholderTextColor="#94a3b8"
+            className="flex-1 text-base text-slate-800"
+          />
+          <TouchableOpacity>
+            <LinearGradient
+              colors={["#06b6d4", "#8b5cf6"]}
+              className="p-2 rounded-xl"
+            >
+              <Feather name="sparkles" size={16} color="#fff" />
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+
+        {/* Notes Grid */}
+        <View className="flex-row flex-wrap justify-between gap-y-4">
+          {notes.map((note) => (
+            <TouchableOpacity
+              key={note.id}
+              activeOpacity={0.7}
+              className="w-[47%] aspect-[0.85] rounded-2xl overflow-hidden"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.08,
+                shadowRadius: 15,
+                elevation: 5,
+              }}
+            >
+              <LinearGradient
+                colors={["rgba(255,255,255,0.8)", "rgba(255,255,255,0.4)"]}
+                className="flex-1 p-4 border border-white/60 rounded-2xl"
+              >
+                <View className="flex-row justify-between items-start mb-3">
+                  <Text
+                    className="text-base font-bold text-slate-800 flex-1 mr-2"
+                    numberOfLines={1}
+                  >
+                    {note.title}
+                  </Text>
+                  <TouchableOpacity>
+                    <Feather name="more-horizontal" size={20} color="#475569" />
+                  </TouchableOpacity>
+                </View>
+                <Text
+                  className="text-sm text-slate-600 leading-5"
+                  numberOfLines={4}
+                >
+                  {note.content}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* Floating Action Button (FAB) */}
+      <TouchableOpacity
+        className="absolute bottom-8 right-8"
+        style={{
+          shadowColor: "#8b5cf6",
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.3,
+          shadowRadius: 15,
+          elevation: 8,
+        }}
+        activeOpacity={0.8}
+      >
+        <LinearGradient
+          colors={["#00c6ff", "#8b5cf6"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          className="w-[60px] h-[60px] rounded-full justify-center items-center"
+        >
+          <Feather name="plus" size={28} color="#fff" />
+        </LinearGradient>
+      </TouchableOpacity>
+    </SafeAreaView>
   );
 }
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;NoteNex 📝
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === "web" && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    flexDirection: "row",
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: "center",
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: "center",
-    justifyContent: "center",
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: "center",
-  },
-  code: {
-    textTransform: "uppercase",
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: "stretch",
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
