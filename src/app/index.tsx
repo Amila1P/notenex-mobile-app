@@ -1,5 +1,6 @@
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import {
   Platform,
   SafeAreaView,
@@ -35,6 +36,8 @@ const notes = [
 ];
 
 export default function Dashboard() {
+  const router = useRouter();
+
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
       {/* Background Gradient */}
@@ -137,6 +140,7 @@ export default function Dashboard() {
 
       {/* Floating Action Button (FAB) */}
       <TouchableOpacity
+        onPress={() => router.push("/create")}
         className="absolute bottom-8 right-8"
         style={{
           shadowColor: "#8b5cf6",
