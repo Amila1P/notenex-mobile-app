@@ -1,3 +1,4 @@
+import AiAssistModal from "@/components/AiAssistModal";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [notes, setNotes] = useState(initialNotes);
   const [searchQuery, setSearchQuery] = useState("");
+  const [aiModalVisible, setAiModalVisible] = useState(false);
 
   // Search filter + Pinned notes  get to the top of the list
   const filteredNotes = notes
@@ -89,8 +91,12 @@ export default function Dashboard() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        className="px-5 pb-[100px]"
-        style={{ paddingTop: Platform.OS === "android" ? 40 : 20 }}
+        keyboardShouldPersistTaps="handled"
+        className="px-5"
+        contentContainerStyle={{
+          paddingTop: Platform.OS === "android" ? 40 : 20,
+          paddingBottom: 100,
+        }}
       >
         {/* Header Section */}
         <View className="flex-row justify-between items-center mb-6">
@@ -137,10 +143,17 @@ export default function Dashboard() {
               <Feather name="x" size={18} color="#64748b" />
             </TouchableOpacity>
           )}
-          <TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              setAiModalVisible(true);
+            }}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
             <LinearGradient
               colors={["#06b6d4", "#8b5cf6"]}
               className="p-2 rounded-xl"
+              pointerEvents="none"
             >
               <Ionicons name="sparkles" size={16} color="#fff" />
             </LinearGradient>
@@ -229,6 +242,10 @@ export default function Dashboard() {
           <Feather name="plus" size={28} color="#fff" />
         </LinearGradient>
       </TouchableOpacity>
+      <AiAssistModal
+        visible={aiModalVisible}
+        onClose={() => setAiModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }
