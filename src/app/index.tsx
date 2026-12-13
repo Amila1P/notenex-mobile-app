@@ -102,6 +102,16 @@ export default function Dashboard() {
             <TouchableOpacity
               key={note.id}
               activeOpacity={0.7}
+              onPress={() =>
+                router.push({
+                  pathname: "/note/[id]",
+                  params: {
+                    id: note.id,
+                    title: note.title,
+                    content: note.content,
+                  },
+                })
+              }
               className="w-[47%] aspect-[0.85] rounded-2xl overflow-hidden"
               style={{
                 shadowColor: "#000",

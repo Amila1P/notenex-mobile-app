@@ -16,6 +16,7 @@ export default function TabLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="create" />
+        <Stack.Screen name="note/[id]" />
       </Stack>
     </ThemeProvider>
   );
