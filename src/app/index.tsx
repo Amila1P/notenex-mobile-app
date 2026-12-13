@@ -88,7 +88,7 @@ export default function Dashboard() {
               colors={["#06b6d4", "#8b5cf6"]}
               className="p-2 rounded-xl"
             >
-              <Feather name="sparkles" size={16} color="#fff" />
+              <Ionicons name="sparkles" size={16} color="#fff" />
             </LinearGradient>
           </TouchableOpacity>
         </View>
