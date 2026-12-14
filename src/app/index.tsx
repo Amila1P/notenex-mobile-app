@@ -111,7 +111,10 @@ export default function Dashboard() {
               </Text>
             </View>
           </View>
-          <TouchableOpacity className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-slate-200">
+          <TouchableOpacity
+            onPress={() => router.push("/login")}
+            className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-slate-200"
+          >
             <Text className="text-white text-lg font-bold">A</Text>
           </TouchableOpacity>
         </View>
