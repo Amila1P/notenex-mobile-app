@@ -1,9 +1,11 @@
+import { archiveNote, deleteNote, getNotes, Note } from "@/api/noteApi";
 import AiAssistModal from "@/components/AiAssistModal";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Platform,
   SafeAreaView,
@@ -15,66 +17,70 @@ import {
 } from "react-native";
 
 // Dummy Notes Data
-const initialNotes = [
-  {
-    id: "1",
-    title: "Project Ideas",
-    content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, ...",
-    isPinned: true,
-  },
-  {
-    id: "2",
-    title: "Shopping List",
-    content: "Lorem ipsum dolor sit amet, consectetur list, wopnung slit t....",
-    isPinned: false,
-  },
-  {
-    id: "3",
-    title: "To-Do: Weekend",
-    content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, ...",
-    isPinned: false,
-  },
-  {
-    id: "4",
-    title: "Meeting Minutes",
-    content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, ...",
-    isPinned: false,
-  },
-];
 
 export default function Dashboard() {
   const router = useRouter();
-  const [notes, setNotes] = useState(initialNotes);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [aiModalVisible, setAiModalVisible] = useState(false);
 
+  const fetchNotes = async () => {
+    try {
+      const data = await getNotes();
+      setNotes(data);
+    } catch (error: any) {
+      console.error(
+        "Fetch Notes Error:",
+        error.response?.data || error.message,
+      );
+
+      if (error.response?.status === 401) {
+        router.replace("/login");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // refresh notes when the screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      fetchNotes();
+    }, []),
+  );
+
   // Search filter + Pinned notes  get to the top of the list
-  const filteredNotes = notes
-    .filter(
-      (note) =>
-        note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        note.content.toLowerCase().includes(searchQuery.toLowerCase()),
-    )
-    .sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
+  const filteredNotes = notes.filter(
+    (note) =>
+      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      note.content.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   // Touch thw ... button on the card & provide menu
-  const handleNoteActions = (note: (typeof initialNotes)[0]) => {
+  const handleNoteActions = (note: Note) => {
     Alert.alert(note.title, "Choose an action", [
       {
-        text: note.isPinned ? "Unpin Note" : "Pin Note",
-        onPress: () => {
-          setNotes((prev) =>
-            prev.map((n) =>
-              n.id === note.id ? { ...n, isPinned: !n.isPinned } : n,
-            ),
-          );
+        text: "Archive Note",
+        onPress: async () => {
+          try {
+            await archiveNote(note._id);
+            fetchNotes();
+          } catch (err) {
+            Alert.alert("Error", "Failed to archive note.");
+          }
         },
       },
       {
         text: "Delete",
         style: "destructive",
-        onPress: () => {
-          setNotes((prev) => prev.filter((n) => n.id !== note.id));
+        onPress: async () => {
+          try {
+            await deleteNote(note._id);
+            setNotes((prev) => prev.filter((n) => n._id !== note._id));
+          } catch (err) {
+            Alert.alert("Error", "Failed to delete note.");
+          }
         },
       },
       { text: "Cancel", style: "cancel" },
@@ -164,63 +170,71 @@ export default function Dashboard() {
         </View>
 
         {/* Notes Grid */}
-        <View className="flex-row flex-wrap justify-between gap-y-4">
-          {filteredNotes.map((note) => (
-            <TouchableOpacity
-              key={note.id}
-              activeOpacity={0.7}
-              onPress={() =>
-                router.push({
-                  pathname: "/note/[id]",
-                  params: {
-                    id: note.id,
-                    title: note.title,
-                    content: note.content,
-                  },
-                })
-              }
-              className="w-[47%] aspect-[0.85] rounded-2xl overflow-hidden"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 8 },
-                shadowOpacity: 0.08,
-                shadowRadius: 15,
-                elevation: 5,
-              }}
-            >
-              <LinearGradient
-                colors={["rgba(255,255,255,0.8)", "rgba(255,255,255,0.4)"]}
-                className="flex-1 p-4 border border-white/60 rounded-2xl"
+        {loading ? (
+          <ActivityIndicator size="large" color="#8b5cf6" className="mt-20" />
+        ) : (
+          <View className="flex-row flex-wrap justify-between gap-y-4">
+            {filteredNotes.map((note) => (
+              <TouchableOpacity
+                key={note._id}
+                activeOpacity={0.7}
+                onPress={() =>
+                  router.push({
+                    pathname: "/note/[id]",
+                    params: {
+                      id: note._id,
+                      title: note.title,
+                      content: note.content,
+                    },
+                  })
+                }
+                className="w-[47%] aspect-[0.85] rounded-2xl overflow-hidden"
+                style={{
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 8 },
+                  shadowOpacity: 0.08,
+                  shadowRadius: 15,
+                  elevation: 5,
+                }}
               >
-                <View className="flex-row justify-between items-start mb-3">
-                  <View className="flex-row items-center flex-1 mr-2 gap-1">
-                    {note.isPinned && (
-                      <Ionicons name="pin" size={14} color="#8b5cf6" />
-                    )}
-                    <Text
-                      className="text-base font-bold text-slate-800 flex-1 mr-2"
-                      numberOfLines={1}
-                    >
-                      {note.title}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => handleNoteActions(note)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Feather name="more-horizontal" size={20} color="#475569" />
-                  </TouchableOpacity>
-                </View>
-                <Text
-                  className="text-sm text-slate-600 leading-5"
-                  numberOfLines={4}
+                <LinearGradient
+                  colors={["rgba(255,255,255,0.8)", "rgba(255,255,255,0.4)"]}
+                  className="flex-1 p-4 border border-white/60 rounded-2xl"
                 >
-                  {note.content}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          ))}
-        </View>
+                  <View className="flex-row justify-between items-start mb-3">
+                    <View className="flex-row items-center flex-1 mr-2 gap-1">
+                      {note.isPinned && (
+                        <Ionicons name="pin" size={14} color="#8b5cf6" />
+                      )}
+                      <Text
+                        className="text-base font-bold text-slate-800 flex-1 mr-2"
+                        numberOfLines={1}
+                      >
+                        {note.title}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleNoteActions(note)}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <Feather
+                        name="more-horizontal"
+                        size={20}
+                        color="#475569"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                  <Text
+                    className="text-sm text-slate-600 leading-5"
+                    numberOfLines={4}
+                  >
+                    {note.content}
+                  </Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       {/* Floating Action Button (FAB) */}

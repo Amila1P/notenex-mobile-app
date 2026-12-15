@@ -3,7 +3,6 @@ import apiClient from "./apiClient";
 
 export const loginUser = async (email: string, password: string) => {
   const response = await apiClient.post("/auth/login", { email, password });
-  // Backend එකෙන් token එක එන්නේ response.data.token විදියට නම්:
   if (response.data?.token) {
     await AsyncStorage.setItem("userToken", response.data.token);
   }
