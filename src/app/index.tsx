@@ -1,12 +1,22 @@
-import { archiveNote, deleteNote, getNotes, Note } from "@/api/noteApi";
+import { logoutUser } from "@/api/authApi";
+import {
+  archiveNote,
+  deleteNote,
+  getNotes,
+  Note,
+  unarchiveNote,
+} from "@/api/noteApi";
 import AiAssistModal from "@/components/AiAssistModal";
+import SwipeableNoteCard from "@/components/SwipeableNoteCard";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -16,6 +26,8 @@ import {
   View,
 } from "react-native";
 
+const SwipeableNoteCardWithChildren: any = SwipeableNoteCard;
+
 // Dummy Notes Data
 
 export default function Dashboard() {
@@ -24,6 +36,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [aiModalVisible, setAiModalVisible] = useState(false);
+  const [profileMenuVisible, setProfileMenuVisible] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [undoNote, setUndoNote] = useState<Note | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchNotes = async () => {
     try {
@@ -46,18 +62,66 @@ export default function Dashboard() {
   // refresh notes when the screen is focused
   useFocusEffect(
     useCallback(() => {
-      fetchNotes();
+      const checkAuthAndFetch = async () => {
+        const token = await AsyncStorage.getItem("userToken");
+        setIsLoggedIn(Boolean(token));
+        if (token) {
+          fetchNotes();
+        } else {
+          setNotes([]);
+          setLoading(false);
+        }
+      };
+      checkAuthAndFetch();
     }, []),
   );
 
   // Search filter + Pinned notes  get to the top of the list
   const filteredNotes = notes.filter(
     (note) =>
-      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      note.content.toLowerCase().includes(searchQuery.toLowerCase()),
+      !note.isArchived &&
+      (note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        note.content.toLowerCase().includes(searchQuery.toLowerCase())),
   );
 
-  // Touch thw ... button on the card & provide menu
+  const handleArchiveWithUndo = async (note: Note) => {
+    setNotes((prev) => prev.filter((n) => n._id !== note._id));
+    setUndoNote(note);
+
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => {
+      setUndoNote(null);
+    }, 4000);
+
+    try {
+      await archiveNote(note._id);
+    } catch (err) {
+      Alert.alert("Error", "Failed to archive note.");
+      fetchNotes();
+    }
+  };
+
+  const handleUndoArchive = async () => {
+    if (!undoNote) return;
+    const noteToRestore = undoNote;
+    setUndoNote(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+
+    try {
+      await unarchiveNote(noteToRestore._id);
+      fetchNotes();
+    } catch (err) {
+      Alert.alert("Error", "Failed to undo archive.");
+    }
+  };
+
+  const handleLogout = async () => {
+    setProfileMenuVisible(false);
+    await logoutUser();
+    setIsLoggedIn(false);
+    router.replace("/login");
+  };
+
   const handleNoteActions = (note: Note) => {
     Alert.alert(note.title, "Choose an action", [
       {
@@ -118,7 +182,7 @@ export default function Dashboard() {
             </View>
           </View>
           <TouchableOpacity
-            onPress={() => router.push("/login")}
+            onPress={() => setProfileMenuVisible(true)}
             className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-slate-200"
           >
             <Text className="text-white text-lg font-bold">A</Text>
@@ -175,9 +239,9 @@ export default function Dashboard() {
         ) : (
           <View className="flex-row flex-wrap justify-between gap-y-4">
             {filteredNotes.map((note) => (
-              <TouchableOpacity
+              <SwipeableNoteCard
                 key={note._id}
-                activeOpacity={0.7}
+                note={note}
                 onPress={() =>
                   router.push({
                     pathname: "/note/[id]",
@@ -188,50 +252,9 @@ export default function Dashboard() {
                     },
                   })
                 }
-                className="w-[47%] aspect-[0.85] rounded-2xl overflow-hidden"
-                style={{
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 8 },
-                  shadowOpacity: 0.08,
-                  shadowRadius: 15,
-                  elevation: 5,
-                }}
-              >
-                <LinearGradient
-                  colors={["rgba(255,255,255,0.8)", "rgba(255,255,255,0.4)"]}
-                  className="flex-1 p-4 border border-white/60 rounded-2xl"
-                >
-                  <View className="flex-row justify-between items-start mb-3">
-                    <View className="flex-row items-center flex-1 mr-2 gap-1">
-                      {note.isPinned && (
-                        <Ionicons name="pin" size={14} color="#8b5cf6" />
-                      )}
-                      <Text
-                        className="text-base font-bold text-slate-800 flex-1 mr-2"
-                        numberOfLines={1}
-                      >
-                        {note.title}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      onPress={() => handleNoteActions(note)}
-                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    >
-                      <Feather
-                        name="more-horizontal"
-                        size={20}
-                        color="#475569"
-                      />
-                    </TouchableOpacity>
-                  </View>
-                  <Text
-                    className="text-sm text-slate-600 leading-5"
-                    numberOfLines={4}
-                  >
-                    {note.content}
-                  </Text>
-                </LinearGradient>
-              </TouchableOpacity>
+                onMorePress={() => handleNoteActions(note)}
+                onArchive={handleArchiveWithUndo}
+              />
             ))}
           </View>
         )}
@@ -263,6 +286,72 @@ export default function Dashboard() {
         visible={aiModalVisible}
         onClose={() => setAiModalVisible(false)}
       />
+
+      {/* Undo Archive Snackbar */}
+      {undoNote && (
+        <View className="absolute bottom-28 left-5 right-5 bg-slate-900 rounded-2xl px-4 py-3.5 flex-row justify-between items-center">
+          <Text className="text-white text-sm font-medium">Note archived</Text>
+          <TouchableOpacity onPress={handleUndoArchive}>
+            <Text className="text-cyan-400 font-bold text-sm">UNDO</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Profile Menu Modal */}
+      <Modal
+        visible={profileMenuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setProfileMenuVisible(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setProfileMenuVisible(false)}
+          className="flex-1 bg-black/20"
+        >
+          {isLoggedIn ? (
+            <>
+              <TouchableOpacity
+                onPress={() => {
+                  setProfileMenuVisible(false);
+                  router.push("/archive");
+                }}
+                className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
+              >
+                <Feather name="archive" size={18} color="#475569" />
+                <Text className="text-slate-700 font-semibold text-sm">
+                  Archived Notes
+                </Text>
+              </TouchableOpacity>
+
+              <View className="h-[1px] bg-slate-100 my-1" />
+
+              <TouchableOpacity
+                onPress={handleLogout}
+                className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
+              >
+                <Feather name="log-out" size={18} color="#ef4444" />
+                <Text className="text-red-500 font-semibold text-sm">
+                  Logout
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <TouchableOpacity
+              onPress={() => {
+                setProfileMenuVisible(false);
+                router.push("/login");
+              }}
+              className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
+            >
+              <Feather name="log-in" size={18} color="#7c3aed" />
+              <Text className="text-violet-700 font-semibold text-sm">
+                Sign In
+              </Text>
+            </TouchableOpacity>
+          )}
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }

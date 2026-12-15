@@ -18,6 +18,7 @@ export default function TabLayout() {
         <Stack.Screen name="login" />
         <Stack.Screen name="create" />
         <Stack.Screen name="note/[id]" />
+        <Stack.Screen name="archive" />
       </Stack>
     </ThemeProvider>
   );
