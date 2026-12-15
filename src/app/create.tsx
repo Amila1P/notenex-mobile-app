@@ -1,27 +1,50 @@
+import { createNote } from "@/api/noteApi";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function CreateNote() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSave = () => {
-    // Backend API (Axios) call in here
-    console.log("Saving Note:", { title, content });
-    router.back();
+  const handleSave = async () => {
+    if (!title.trim() || !content.trim()) {
+      Alert.alert("Missing Fields", "Please enter both a title and content.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await createNote(title.trim(), content.trim());
+      router.back();
+    } catch (error: any) {
+      console.error(
+        "Create Note Error:",
+        error.response?.data || error.message,
+      );
+      const errorMsg =
+        error.response?.data?.msg ||
+        error.response?.data?.message ||
+        "Failed to save note. Please try again.";
+      Alert.alert("Error", errorMsg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,15 +74,25 @@ export default function CreateNote() {
 
           <Text className="text-lg font-bold text-slate-800">New Note</Text>
 
-          <TouchableOpacity onPress={handleSave} activeOpacity={0.8}>
+          <TouchableOpacity
+            onPress={handleSave}
+            activeOpacity={0.8}
+            disabled={loading}
+          >
             <LinearGradient
               colors={["#06b6d4", "#8b5cf6"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               className="px-4 py-2.5 rounded-xl flex-row items-center gap-1.5"
             >
-              <Feather name="check" size={18} color="#fff" />
-              <Text className="text-white font-bold text-sm">Save</Text>
+              {loading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <>
+                  <Ionicons name="checkmark" size={18} color="#fff" />
+                  <Text className="text-white font-bold text-sm">Save</Text>
+                </>
+              )}
             </LinearGradient>
           </TouchableOpacity>
         </View>
