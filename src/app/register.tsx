@@ -1,5 +1,6 @@
-import { registerUser } from "@/api/authApi";
+import { loginUser, registerUser } from "@/api/authApi";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -44,14 +45,17 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       const data = await registerUser(name.trim(), email.trim(), password);
+      let token = data?.token;
 
-      if (data?.token) {
-        router.replace("/");
-      } else {
-        // Token එක එවන්නේ නැත්නම් Login screen එකට
-        Alert.alert("Success", "Account created! Please sign in.");
-        router.replace("/login");
+      if (!token) {
+        const loginData = await loginUser(email.trim(), password);
+        token = loginData?.token;
       }
+      if (token) {
+        await AsyncStorage.setItem("userToken", token);
+      }
+
+      router.replace("/");
     } catch (error: any) {
       console.error("Register Error:", error.response?.data || error.message);
       const errorMsg =
