@@ -4,15 +4,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    SafeAreaView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function LoginScreen() {
@@ -66,7 +66,7 @@ export default function LoginScreen() {
           >
             <Ionicons name="document-text" size={32} color="#fff" />
           </LinearGradient>
-          <Text className="text-3xl font-bold text-violet-700">NoteNexus</Text>
+          <Text className="text-3xl font-bold text-violet-700">NoteNex</Text>
           <Text className="text-sm text-slate-500 mt-1">
             Sign in to sync your notes
           </Text>
@@ -132,6 +132,14 @@ export default function LoginScreen() {
                 <Text className="text-white font-bold text-base">Sign In</Text>
               )}
             </LinearGradient>
+          </TouchableOpacity>
+        </View>
+        <View className="flex-row justify-center mt-6">
+          <Text className="text-slate-600 text-sm">
+            Don't have an account?{" "}
+          </Text>
+          <TouchableOpacity onPress={() => router.push("/register")}>
+            <Text className="text-violet-700 font-bold text-sm">Sign Up</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
