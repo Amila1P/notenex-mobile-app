@@ -177,7 +177,7 @@ export default function Dashboard() {
             <View className="flex-row items-center gap-2">
               <Ionicons name="document-text" size={24} color="#8b5cf6" />
               <Text className="text-2xl font-bold text-violet-700">
-                NoteNexus
+                NoteNex
               </Text>
             </View>
           </View>
@@ -309,47 +309,59 @@ export default function Dashboard() {
           onPress={() => setProfileMenuVisible(false)}
           className="flex-1 bg-black/20"
         >
-          {isLoggedIn ? (
-            <>
+          <View
+            className="absolute right-5 bg-white rounded-2xl p-2 w-52 border border-slate-100"
+            style={{
+              top: Platform.OS === "android" ? 95 : 105,
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.12,
+              shadowRadius: 16,
+              elevation: 8,
+            }}
+          >
+            {isLoggedIn ? (
+              <>
+                <TouchableOpacity
+                  onPress={() => {
+                    setProfileMenuVisible(false);
+                    router.push("/archive");
+                  }}
+                  className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
+                >
+                  <Feather name="archive" size={18} color="#475569" />
+                  <Text className="text-slate-700 font-semibold text-sm">
+                    Archived Notes
+                  </Text>
+                </TouchableOpacity>
+
+                <View className="h-[1px] bg-slate-100 my-1" />
+
+                <TouchableOpacity
+                  onPress={handleLogout}
+                  className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
+                >
+                  <Feather name="log-out" size={18} color="#ef4444" />
+                  <Text className="text-red-500 font-semibold text-sm">
+                    Logout
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
               <TouchableOpacity
                 onPress={() => {
                   setProfileMenuVisible(false);
-                  router.push("/archive");
+                  router.push("/login");
                 }}
                 className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
               >
-                <Feather name="archive" size={18} color="#475569" />
-                <Text className="text-slate-700 font-semibold text-sm">
-                  Archived Notes
+                <Feather name="log-in" size={18} color="#7c3aed" />
+                <Text className="text-violet-700 font-semibold text-sm">
+                  Sign In
                 </Text>
               </TouchableOpacity>
-
-              <View className="h-[1px] bg-slate-100 my-1" />
-
-              <TouchableOpacity
-                onPress={handleLogout}
-                className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
-              >
-                <Feather name="log-out" size={18} color="#ef4444" />
-                <Text className="text-red-500 font-semibold text-sm">
-                  Logout
-                </Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <TouchableOpacity
-              onPress={() => {
-                setProfileMenuVisible(false);
-                router.push("/login");
-              }}
-              className="flex-row items-center gap-3 px-3 py-3 rounded-xl"
-            >
-              <Feather name="log-in" size={18} color="#7c3aed" />
-              <Text className="text-violet-700 font-semibold text-sm">
-                Sign In
-              </Text>
-            </TouchableOpacity>
-          )}
+            )}
+          </View>
         </TouchableOpacity>
       </Modal>
     </SafeAreaView>
