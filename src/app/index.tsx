@@ -285,6 +285,10 @@ export default function Dashboard() {
       <AiAssistModal
         visible={aiModalVisible}
         onClose={() => setAiModalVisible(false)}
+        onNoteSaved={() => {
+          setAiModalVisible(false);
+          fetchNotes();
+        }}
       />
 
       {/* Undo Archive Snackbar */}

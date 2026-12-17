@@ -1,57 +1,84 @@
+import { generateNoteWithAI } from "@/api/aiApi";
+import { createNote } from "@/api/noteApi";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 interface AiAssistModalProps {
   visible: boolean;
   onClose: () => void;
   initialPrompt?: string;
+  onNoteSaved: () => void;
 }
 
 const QUICK_PROMPTS = [
-  "Summarize my recent notes",
-  "Extract to-do items",
-  "Brainstorm project ideas",
+  "Study plan for final exams",
+  "Monthly budget breakdown",
+  "Meeting agenda template",
+  "React Native interview checklist",
+  "7-day beginner workout plan",
 ];
 
 export default function AiAssistModal({
   visible,
   onClose,
   initialPrompt = "",
+  onNoteSaved,
 }: AiAssistModalProps) {
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [response, setResponse] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [generated, setGenerated] = useState<{
+    title: string;
+    content: string;
+  } | null>(null);
 
-  const handleAskAI = (customPrompt?: string) => {
-    const query = customPrompt || prompt;
-    if (!query.trim()) return;
+  const handleGenerate = async (customPrompt?: string) => {
+    const query = (customPrompt ?? prompt).trim();
+    if (!query) return;
 
     setLoading(true);
-    setResponse(null);
-
-    // Before connect Backend AI API, display Dummy response
-    setTimeout(() => {
-      setResponse(
-        `AI Response for "${query}":\n\n• Here is a quick summary based on your notes.\n• Backend AI integration එකෙන් පස්සේ ඇත්තම AI උත්තර මෙතන පෙනේවි.`,
-      );
+    setGenerated(null);
+    try {
+      const result = await generateNoteWithAI(query);
+      setGenerated(result);
+    } catch (error) {
+      Alert.alert("Error", "AI could not generate the note. Please try again.");
+    } finally {
       setLoading(false);
-    }, 800);
+    }
+  };
+
+  const handleSaveNote = async () => {
+    if (!generated || saving) return;
+    setSaving(true);
+    try {
+      await createNote(generated.title, generated.content);
+      setPrompt("");
+      setGenerated(null);
+      onNoteSaved();
+    } catch (error) {
+      Alert.alert("Error", "Failed to save note. Make sure you are signed in.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleClose = () => {
     setPrompt("");
-    setResponse(null);
+    setGenerated(null);
     onClose();
   };
 
@@ -71,8 +98,8 @@ export default function AiAssistModal({
         }}
       >
         <View
-          className="bg-white rounded-t-3xl p-5 max-h-[80%] border-t border-white/80"
-          style={{ maxHeight: "80%" }}
+          className="bg-white rounded-t-3xl p-5 max-h-[85%] border-t border-white/80"
+          style={{ maxHeight: "85%" }}
         >
           {/* Top Drag Handle */}
           <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-4" />
@@ -88,10 +115,10 @@ export default function AiAssistModal({
               </LinearGradient>
               <View>
                 <Text className="text-lg font-bold text-slate-800">
-                  NoteNexus AI
+                  NoteNex AI
                 </Text>
                 <Text className="text-xs text-slate-500">
-                  Ask anything about your notes
+                  Generate a smart note from any idea
                 </Text>
               </View>
             </View>
@@ -114,9 +141,10 @@ export default function AiAssistModal({
               {QUICK_PROMPTS.map((item) => (
                 <TouchableOpacity
                   key={item}
+                  disabled={loading}
                   onPress={() => {
                     setPrompt(item);
-                    handleAskAI(item);
+                    handleGenerate(item);
                   }}
                   className="bg-violet-50 border border-violet-200 px-3.5 py-2 rounded-full"
                 >
@@ -130,35 +158,76 @@ export default function AiAssistModal({
 
           {/* AI Response Area */}
           <ScrollView
-            className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 min-h-[150px] max-h-[260px] mb-4"
+            className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 min-h-[160px] max-h-[260px] mb-4"
             showsVerticalScrollIndicator={false}
           >
             {loading ? (
-              <Text className="text-violet-600 font-medium text-sm">
-                Thinking...
-              </Text>
-            ) : response ? (
-              <Text className="text-slate-700 text-sm leading-6">
-                {response}
-              </Text>
+              <View className="flex-row items-center gap-2 py-4">
+                <ActivityIndicator size="small" color="#8b5cf6" />
+                <Text className="text-violet-600 font-medium text-sm">
+                  Generating your note...
+                </Text>
+              </View>
+            ) : generated ? (
+              <View>
+                <Text className="text-base font-bold text-slate-800 mb-2">
+                  {generated.title}
+                </Text>
+                <Text className="text-slate-700 text-sm leading-6">
+                  {generated.content}
+                </Text>
+              </View>
             ) : (
               <Text className="text-slate-400 text-sm">
-                Select a quick action above or type a question below to get
-                started.
+                Select a quick prompt above or type an idea below to generate a
+                structured note.
               </Text>
             )}
           </ScrollView>
 
+          {/* Save as Note Button (appears when note is generated) */}
+          {generated && !loading && (
+            <TouchableOpacity
+              onPress={handleSaveNote}
+              disabled={saving}
+              activeOpacity={0.85}
+              className="mb-4"
+            >
+              <LinearGradient
+                colors={["#06b6d4", "#8b5cf6"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                className="py-3 rounded-2xl flex-row items-center justify-center gap-2"
+              >
+                {saving ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <>
+                    <Feather name="check-circle" size={18} color="#fff" />
+                    <Text className="text-white font-bold text-sm">
+                      Save as Note
+                    </Text>
+                  </>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          )}
+
           {/* Prompt Input Bar */}
           <View className="flex-row items-center bg-slate-100 rounded-2xl px-3 py-2 gap-2">
             <TextInput
-              placeholder="Ask AI..."
+              placeholder="Type a note idea..."
               placeholderTextColor="#94a3b8"
               value={prompt}
               onChangeText={setPrompt}
+              editable={!loading}
               className="flex-1 text-base text-slate-800 py-1"
             />
-            <TouchableOpacity onPress={() => handleAskAI()} activeOpacity={0.8}>
+            <TouchableOpacity
+              onPress={() => handleGenerate()}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
               <LinearGradient
                 colors={["#06b6d4", "#8b5cf6"]}
                 className="p-2.5 rounded-xl"
