@@ -46,6 +46,12 @@ export default function Dashboard() {
       const data = await getNotes();
       setNotes(data);
     } catch (error: any) {
+      if (error.response?.status === 401) {
+        await AsyncStorage.removeItem("userToken");
+        setNotes([]);
+        setIsLoggedIn(false);
+        return;
+      }
       console.error(
         "Fetch Notes Error:",
         error.response?.data || error.message,
@@ -216,21 +222,6 @@ export default function Dashboard() {
               <Feather name="x" size={18} color="#64748b" />
             </TouchableOpacity>
           )}
-          <TouchableOpacity
-            onPress={() => {
-              setAiModalVisible(true);
-            }}
-            activeOpacity={0.7}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <LinearGradient
-              colors={["#06b6d4", "#8b5cf6"]}
-              className="p-2 rounded-xl"
-              pointerEvents="none"
-            >
-              <Ionicons name="sparkles" size={16} color="#fff" />
-            </LinearGradient>
-          </TouchableOpacity>
         </View>
 
         {/* Notes Grid */}
@@ -260,28 +251,97 @@ export default function Dashboard() {
         )}
       </ScrollView>
 
-      {/* Floating Action Button (FAB) */}
-      <TouchableOpacity
-        onPress={() => router.push("/create")}
-        className="absolute bottom-8 right-8"
+      {/* Bottom-Right Floating Action Buttons */}
+      <View
         style={{
-          shadowColor: "#8b5cf6",
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: 0.3,
-          shadowRadius: 15,
-          elevation: 8,
+          position: "absolute",
+          bottom: 28,
+          right: 20,
+          alignItems: "flex-end",
+          gap: 12,
+          zIndex: 999,
+          elevation: 10,
         }}
-        activeOpacity={0.8}
       >
-        <LinearGradient
-          colors={["#00c6ff", "#8b5cf6"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          className="w-[60px] h-[60px] rounded-full justify-center items-center"
+        {/* AI Assist Pill Button */}
+        <TouchableOpacity
+          onPress={() => setAiModalVisible(true)}
+          activeOpacity={0.85}
+          className="flex-row items-center gap-2.5"
         >
-          <Feather name="plus" size={28} color="#fff" />
-        </LinearGradient>
-      </TouchableOpacity>
+          {/* Left Side Label */}
+          <View
+            className="bg-white px-3.5 py-4 rounded-full border border-slate-200"
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.12,
+              shadowRadius: 4,
+              elevation: 4,
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              className="text-slate-700 font-semibold text-sm"
+            >
+              Create Note with AI
+            </Text>
+          </View>
+
+          {/* Right Side Circular AI Icon Button */}
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              shadowColor: "#8b5cf6",
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.35,
+              shadowRadius: 8,
+              elevation: 6,
+            }}
+          >
+            <LinearGradient
+              colors={["#06b6d4", "#8b5cf6"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Ionicons name="sparkles" size={28} color="#fff" />
+            </LinearGradient>
+          </View>
+        </TouchableOpacity>
+
+        {/* Existing + (Add Note) Button */}
+        <TouchableOpacity
+          onPress={() => router.push("/create")} // 👈 ඔයාගේ create note route එක
+          activeOpacity={0.85}
+          className="w-14 h-14 rounded-full bg-slate-900 justify-center items-center"
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: "#0f172a",
+            justifyContent: "center",
+            alignItems: "center",
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 6,
+            elevation: 6,
+          }}
+        >
+          <Feather name="plus" size={26} color="#fff" />
+        </TouchableOpacity>
+      </View>
+
+      {/* AI Assist Modal */}
       <AiAssistModal
         visible={aiModalVisible}
         onClose={() => setAiModalVisible(false)}
