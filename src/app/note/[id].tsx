@@ -1,4 +1,5 @@
 import { deleteNote, updateNote } from "@/api/noteApi";
+import SummarizeModal from "@/components/SummarizeModal";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -27,6 +28,22 @@ export default function NoteDetail() {
   const [noteContent, setNoteContent] = useState(content || "");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [summaryModalVisible, setSummaryModalVisible] = useState(false);
+
+  const handleOpenSummarize = () => {
+    if (!content || content.trim().length < 20) {
+      Alert.alert(
+        "Note Too Short",
+        "Please write at least 20 characters before summarizing with AI.",
+      );
+      return;
+    }
+    setSummaryModalVisible(true);
+  };
+
+  const handleAppendSummary = (formattedSummary: string) => {
+    setNoteContent((prev) => `${prev.trim()}\n\n---\n${formattedSummary}`);
+  };
 
   const handleUpdate = async () => {
     if (!noteTitle.trim() || !noteContent.trim()) {
@@ -166,12 +183,24 @@ export default function NoteDetail() {
           <TouchableOpacity
             activeOpacity={0.8}
             className="flex-row items-center gap-2 bg-white/80 border border-violet-200 px-4 py-2.5 rounded-full"
+            onPress={handleOpenSummarize}
           >
             <Ionicons name="sparkles" size={16} color="#8b5cf6" />
             <Text className="text-sm font-semibold text-violet-700">
               AI Summarize
             </Text>
           </TouchableOpacity>
+          <SummarizeModal
+            visible={summaryModalVisible}
+            title={noteTitle}
+            content={noteContent}
+            onClose={() => setSummaryModalVisible(false)}
+            onAppendToNote={handleAppendSummary}
+            onUnauthorized={() => {
+              setSummaryModalVisible(false);
+              router.push("/login");
+            }}
+          />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
