@@ -28,8 +28,6 @@ import {
 
 const SwipeableNoteCardWithChildren: any = SwipeableNoteCard;
 
-// Dummy Notes Data
-
 export default function Dashboard() {
   const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]);
@@ -40,6 +38,48 @@ export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [undoNote, setUndoNote] = useState<Note | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pendingAiPrompt, setPendingAiPrompt] = useState("");
+
+  // After the login, if there's a pending AI prompt, open the AI modal with that prompt
+  const handleRequireAuth = async (promptToSave: string) => {
+    try {
+      await AsyncStorage.setItem("pendingAiPrompt", promptToSave);
+    } catch (error) {
+      console.error("Save Pending AI Prompt Error:", error);
+      Alert.alert("Error", "Unable to save your prompt. Please try again.");
+      return;
+    }
+
+    setAiModalVisible(false);
+    router.push("/login");
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const restorePendingPrompt = async () => {
+        try {
+          const token = await AsyncStorage.getItem("userToken");
+          const savedPrompt = await AsyncStorage.getItem("pendingAiPrompt");
+
+          if (active && token && savedPrompt) {
+            await AsyncStorage.removeItem("pendingAiPrompt");
+            setPendingAiPrompt(savedPrompt);
+            setAiModalVisible(true);
+          }
+        } catch (error) {
+          console.error("Restore Pending AI Prompt Error:", error);
+        }
+      };
+
+      void restorePendingPrompt();
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   const fetchNotes = async () => {
     try {
@@ -47,7 +87,12 @@ export default function Dashboard() {
       setNotes(data);
     } catch (error: any) {
       if (error.response?.status === 401) {
-        await AsyncStorage.removeItem("userToken");
+        try {
+          await AsyncStorage.removeItem("userToken");
+        } catch (storageError) {
+          console.error("Clear Invalid Session Error:", storageError);
+          Alert.alert("Session Error", "Unable to clear your expired session.");
+        }
         setNotes([]);
         setIsLoggedIn(false);
         return;
@@ -56,10 +101,6 @@ export default function Dashboard() {
         "Fetch Notes Error:",
         error.response?.data || error.message,
       );
-
-      if (error.response?.status === 401) {
-        router.replace("/login");
-      }
     } finally {
       setLoading(false);
     }
@@ -69,16 +110,24 @@ export default function Dashboard() {
   useFocusEffect(
     useCallback(() => {
       const checkAuthAndFetch = async () => {
-        const token = await AsyncStorage.getItem("userToken");
-        setIsLoggedIn(Boolean(token));
-        if (token) {
-          fetchNotes();
-        } else {
+        try {
+          const token = await AsyncStorage.getItem("userToken");
+          setIsLoggedIn(Boolean(token));
+          if (token) {
+            await fetchNotes();
+          } else {
+            setNotes([]);
+            setLoading(false);
+          }
+        } catch (error) {
+          console.error("Session Check Error:", error);
+          setIsLoggedIn(false);
           setNotes([]);
           setLoading(false);
+          Alert.alert("Session Error", "Unable to read your saved session.");
         }
       };
-      checkAuthAndFetch();
+      void checkAuthAndFetch();
     }, []),
   );
 
@@ -343,12 +392,18 @@ export default function Dashboard() {
 
       {/* AI Assist Modal */}
       <AiAssistModal
+        key={pendingAiPrompt}
         visible={aiModalVisible}
-        onClose={() => setAiModalVisible(false)}
+        initialPrompt={pendingAiPrompt}
+        onClose={() => {
+          (setAiModalVisible(false), setPendingAiPrompt(""));
+        }}
         onNoteSaved={() => {
           setAiModalVisible(false);
+          setPendingAiPrompt("");
           fetchNotes();
         }}
+        onRequireAuth={handleRequireAuth}
       />
 
       {/* Undo Archive Snackbar */}

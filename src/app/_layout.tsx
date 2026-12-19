@@ -6,7 +6,9 @@ import "../global.css";
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { Stack } from "expo-router";
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch((error) => {
+  console.error("Prevent Native Splash Auto-Hide Error:", error);
+});
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();

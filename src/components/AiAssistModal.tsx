@@ -1,8 +1,9 @@
 import { generateNoteWithAI } from "@/api/aiApi";
 import { createNote } from "@/api/noteApi";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -21,14 +22,18 @@ interface AiAssistModalProps {
   onClose: () => void;
   initialPrompt?: string;
   onNoteSaved: () => void;
+  onRequireAuth: (pendingPrompt: string) => void | Promise<void>;
 }
 
 const QUICK_PROMPTS = [
-  "Study plan for final exams",
-  "Monthly budget breakdown",
+  "Weekly study schedule",
   "Meeting agenda template",
-  "React Native interview checklist",
+  "Monthly budget breakdown",
+  "Daily morning routine checklist",
+  "2-day trip plan to Ella",
   "7-day beginner workout plan",
+  "Travel packing checklist",
+  "Project launch checklist",
 ];
 
 export default function AiAssistModal({
@@ -36,8 +41,10 @@ export default function AiAssistModal({
   onClose,
   initialPrompt = "",
   onNoteSaved,
+  onRequireAuth,
 }: AiAssistModalProps) {
   const [prompt, setPrompt] = useState(initialPrompt);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [generated, setGenerated] = useState<{
@@ -45,16 +52,74 @@ export default function AiAssistModal({
     content: string;
   } | null>(null);
 
+  // Check login status and reset prompt when modal opens
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+
+    const checkLoginStatus = async () => {
+      try {
+        const token = await AsyncStorage.getItem("userToken");
+        if (active) setIsLoggedIn(Boolean(token));
+      } catch (error) {
+        console.error("AI Login Status Error:", error);
+        if (active) {
+          Alert.alert("Error", "Unable to check your sign-in status.");
+        }
+      }
+    };
+
+    void checkLoginStatus();
+    return () => {
+      active = false;
+    };
+  }, [visible, initialPrompt]);
+
+  const requireAuthentication = async (
+    query: string,
+    clearInvalidToken = false,
+  ) => {
+    try {
+      if (clearInvalidToken) {
+        await AsyncStorage.removeItem("userToken");
+      }
+      setIsLoggedIn(false);
+      await onRequireAuth(query);
+    } catch (error) {
+      console.error("AI Authentication Handoff Error:", error);
+      Alert.alert("Error", "Unable to continue to sign in. Please try again.");
+    }
+  };
+
   const handleGenerate = async (customPrompt?: string) => {
     const query = (customPrompt ?? prompt).trim();
     if (!query) return;
+
+    let token: string | null;
+    try {
+      token = await AsyncStorage.getItem("userToken");
+    } catch (error) {
+      console.error("AI Login Check Error:", error);
+      Alert.alert("Error", "Unable to check your sign-in status.");
+      return;
+    }
+
+    if (!token) {
+      await requireAuthentication(query);
+      return;
+    }
 
     setLoading(true);
     setGenerated(null);
     try {
       const result = await generateNoteWithAI(query);
       setGenerated(result);
-    } catch (error) {
+    } catch (error: any) {
+      if (error.response?.status === 401) {
+        await requireAuthentication(query, true);
+        return;
+      }
+      console.error("AI Generation Error:", error.response?.data || error.message);
       Alert.alert("Error", "AI could not generate the note. Please try again.");
     } finally {
       setLoading(false);
@@ -131,6 +196,16 @@ export default function AiAssistModal({
             </TouchableOpacity>
           </View>
 
+          {/* Guest Hint Banner */}
+          {!isLoggedIn && (
+            <View className="flex-row items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+              <Feather name="lock" size={14} color="#b45309" />
+              <Text className="text-amber-800 text-xs font-medium flex-1">
+                Sign in to generate notes with AI. Your prompt will be saved.
+              </Text>
+            </View>
+          )}
+
           {/* Quick Prompts */}
           <ScrollView
             horizontal
@@ -185,7 +260,7 @@ export default function AiAssistModal({
             )}
           </ScrollView>
 
-          {/* Save as Note Button (appears when note is generated) */}
+          {/* Save as Note Button */}
           {generated && !loading && (
             <TouchableOpacity
               onPress={handleSaveNote}
