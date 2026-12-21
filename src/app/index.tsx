@@ -1,3 +1,4 @@
+import apiClient from "@/api/apiClient";
 import { logoutUser } from "@/api/authApi";
 import {
   archiveNote,
@@ -7,6 +8,7 @@ import {
   unarchiveNote,
 } from "@/api/noteApi";
 import AiAssistModal from "@/components/AiAssistModal";
+import ResourceAssistantModal from "@/components/ResourceAssistantModal";
 import SwipeableNoteCard from "@/components/SwipeableNoteCard";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -39,6 +41,12 @@ export default function Dashboard() {
   const [undoNote, setUndoNote] = useState<Note | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingAiPrompt, setPendingAiPrompt] = useState("");
+  const [resourceModalVisible, setResourceModalVisible] = useState(false);
+
+  const handleSaveResourceNote = async (title: string, content: string) => {
+    await apiClient.post("/notes", { title, content });
+    await fetchNotes();
+  };
 
   // After the login, if there's a pending AI prompt, open the AI modal with that prompt
   const handleRequireAuth = async (promptToSave: string) => {
@@ -243,7 +251,6 @@ export default function Dashboard() {
             <Text className="text-white text-lg font-bold">A</Text>
           </TouchableOpacity>
         </View>
-
         {/* Search Bar */}
         <View
           className="flex-row items-center bg-white rounded-2xl px-3 py-2.5 mb-6"
@@ -272,7 +279,29 @@ export default function Dashboard() {
             </TouchableOpacity>
           )}
         </View>
-
+        {/*Resource Assistant Section*/}
+        <TouchableOpacity
+          onPress={() => {
+            setResourceModalVisible(true);
+          }}
+          activeOpacity={0.85}
+          className="mx-4 mb-3 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 flex-row items-center justify-between"
+        >
+          <View className="flex-row items-center gap-3 flex-1">
+            <View className="w-9 h-9 rounded-xl bg-violet-600 items-center justify-center">
+              <Ionicons name="folder-open" size={18} color="#fff" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-bold text-slate-800">
+                Ask Resources & Extract Tasks
+              </Text>
+              <Text className="text-xs text-slate-500">
+                Upload PDFs, images or notes and query with AI
+              </Text>
+            </View>
+          </View>
+          <Feather name="chevron-right" size={18} color="#7c3aed" />
+        </TouchableOpacity>
         {/* Notes Grid */}
         {loading ? (
           <ActivityIndicator size="large" color="#8b5cf6" className="mt-20" />
@@ -483,6 +512,15 @@ export default function Dashboard() {
           </View>
         </TouchableOpacity>
       </Modal>
+      <ResourceAssistantModal
+        visible={resourceModalVisible}
+        onClose={() => setResourceModalVisible(false)}
+        onSaveNote={handleSaveResourceNote}
+        onUnauthorized={() => {
+          setResourceModalVisible(false);
+          router.push("/login");
+        }}
+      />
     </SafeAreaView>
   );
 }

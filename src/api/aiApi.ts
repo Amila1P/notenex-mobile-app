@@ -42,3 +42,62 @@ export const polishNoteWithAI = async (
   const response = await apiClient.post("/ai/polish", { content, tone });
   return response.data;
 };
+
+// Resource Upload and Ask
+export interface UploadedResource {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface ResourceUploadResponse {
+  resources: UploadedResource[];
+  message: string;
+}
+
+export interface ResourceAskResponse {
+  noteTitle: string;
+  answer: string;
+  referencedFiles: string[];
+}
+
+export interface ResourceChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export const uploadResourcesWithAI = async (
+  files: { uri: string; name: string; mimeType?: string }[],
+): Promise<ResourceUploadResponse> => {
+  const formData = new FormData();
+
+  files.forEach((file, idx) => {
+    formData.append("files", {
+      uri: file.uri,
+      name: file.name || `resource-${idx + 1}`,
+      type: file.mimeType || "application/octet-stream",
+    } as any);
+  });
+
+  const response = await apiClient.post("/ai/resources/upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 60000,
+    transformRequest: (data) => data,
+  });
+
+  return response.data;
+};
+
+export const askResourcesWithAI = async (
+  resourceIds: string[],
+  question: string,
+  history: ResourceChatTurn[],
+): Promise<ResourceAskResponse> => {
+  const response = await apiClient.post(
+    "/ai/resources/ask",
+    { resourceIds, question, history },
+    { timeout: 60000 },
+  );
+  return response.data;
+};

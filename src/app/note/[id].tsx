@@ -2,8 +2,11 @@ import { deleteNote, updateNote } from "@/api/noteApi";
 import PolishModal from "@/components/PolishModal";
 import SummarizeModal from "@/components/SummarizeModal";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system";
+import * as IntentLauncher from "expo-intent-launcher";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import * as Sharing from "expo-sharing";
 import { useState } from "react";
 import {
   Alert,
@@ -27,6 +30,78 @@ export default function NoteDetail() {
 
   const [noteTitle, setNoteTitle] = useState(title || "");
   const [noteContent, setNoteContent] = useState(content || "");
+
+  const attachedFiles = (() => {
+    if (!content) return [];
+    const regex =
+      /File:\s*(.+)\r?\nType:\s*(.+)\r?\nLocal:\s*((?:file|content):\/\/[^\r\n]+)/g;
+    const found: { name: string; mimeType: string; uri: string }[] = [];
+    let match: RegExpExecArray | null;
+
+    while ((match = regex.exec(content)) !== null) {
+      found.push({
+        name: match[1].trim(),
+        mimeType: match[2].trim(),
+        uri: match[3].trim(),
+      });
+    }
+    return found;
+  })();
+
+  const handleOpenResourceFile = async (file: {
+    name: string;
+    mimeType: string;
+    uri: string;
+  }) => {
+    try {
+      const info = await FileSystem.getInfoAsync(file.uri);
+      if (!info.exists) {
+        Alert.alert(
+          "File Not Found on Device",
+          "This document is not available on this device (it may have been deleted, or the note was created on another phone).",
+        );
+        return;
+      }
+
+      if (Platform.OS === "android") {
+        const contentUri = await FileSystem.getContentUriAsync(file.uri);
+        await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+          data: contentUri,
+          flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+          type: file.mimeType || "*/*",
+        });
+        return;
+      }
+
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType: file.mimeType || undefined,
+          dialogTitle: file.name,
+        });
+      }
+    } catch {
+      // Not Available  PDF/file viewer on device , give share/open option
+      try {
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(file.uri, {
+            mimeType: file.mimeType || undefined,
+            dialogTitle: file.name,
+          });
+        } else {
+          Alert.alert(
+            "Cannot Open File",
+            "Please make sure you have a compatible viewer app installed (e.g., a PDF reader).",
+          );
+        }
+      } catch {
+        Alert.alert(
+          "Cannot Open File",
+          "Unable to open this file on your device.",
+        );
+      }
+    }
+  };
+
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [summaryModalVisible, setSummaryModalVisible] = useState(false);
@@ -190,6 +265,33 @@ export default function NoteDetail() {
             />
           </View>
         </ScrollView>
+
+        {attachedFiles.length > 0 && (
+          <View className="mt-3 gap-2">
+            <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Source Files (Saved on Device)
+            </Text>
+            {attachedFiles.map((file) => (
+              <TouchableOpacity
+                key={file.uri}
+                onPress={() => handleOpenResourceFile(file)}
+                activeOpacity={0.8}
+                className="flex-row items-center justify-between bg-cyan-50 border border-cyan-200 rounded-2xl px-4 py-3"
+              >
+                <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+                  <Feather name="file-text" size={16} color="#0e7490" />
+                  <Text
+                    className="text-sm font-semibold text-cyan-900 flex-1"
+                    numberOfLines={1}
+                  >
+                    Open: {file.name}
+                  </Text>
+                </View>
+                <Feather name="external-link" size={16} color="#0e7490" />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         {/* Bottom AI Assist Toolbar */}
         <View
