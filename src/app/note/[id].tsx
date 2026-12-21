@@ -1,4 +1,5 @@
 import { deleteNote, updateNote } from "@/api/noteApi";
+import PolishModal from "@/components/PolishModal";
 import SummarizeModal from "@/components/SummarizeModal";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -29,6 +30,7 @@ export default function NoteDetail() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [summaryModalVisible, setSummaryModalVisible] = useState(false);
+  const [polishModalVisible, setPolishModalVisible] = useState(false);
 
   const handleOpenSummarize = () => {
     if (!content || content.trim().length < 20) {
@@ -39,6 +41,21 @@ export default function NoteDetail() {
       return;
     }
     setSummaryModalVisible(true);
+  };
+
+  const handleOpenPolish = () => {
+    if (!content || content.trim().length < 10) {
+      Alert.alert(
+        "Note Too Short",
+        "Please write at least 10 characters before polishing with AI.",
+      );
+      return;
+    }
+    setPolishModalVisible(true);
+  };
+
+  const handleReplaceWithPolished = (polishedText: string) => {
+    setNoteContent(polishedText);
   };
 
   const handleAppendSummary = (formattedSummary: string) => {
@@ -175,32 +192,70 @@ export default function NoteDetail() {
         </ScrollView>
 
         {/* Bottom AI Assist Toolbar */}
-        <View className="px-5 py-3 flex-row justify-between items-center">
+        <View
+          style={{
+            position: "absolute",
+            bottom: 24,
+            left: 20,
+            right: 20,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
           <Text className="text-xs text-slate-500 font-medium">
             {noteContent.length} characters
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            className="flex-row items-center gap-2 bg-white/80 border border-violet-200 px-4 py-2.5 rounded-full"
-            onPress={handleOpenSummarize}
-          >
-            <Ionicons name="sparkles" size={16} color="#8b5cf6" />
-            <Text className="text-sm font-semibold text-violet-700">
-              AI Summarize
-            </Text>
-          </TouchableOpacity>
-          <SummarizeModal
-            visible={summaryModalVisible}
-            title={noteTitle}
-            content={noteContent}
-            onClose={() => setSummaryModalVisible(false)}
-            onAppendToNote={handleAppendSummary}
-            onUnauthorized={() => {
-              setSummaryModalVisible(false);
-              router.push("/login");
-            }}
-          />
+          <View className="flex-column items-center gap-3">
+            {/*Polish Button*/}
+            <TouchableOpacity
+              onPress={handleOpenPolish}
+              activeOpacity={0.85}
+              className="flex-row items-center gap-1.5 bg-white border border-violet-200 px-4 py-3 rounded-full"
+              style={{ elevation: 8 }}
+            >
+              <Feather name="edit-3" size={16} color="#7c3aed" />
+              <Text className="text-violet-700 font-semiold text-sm">
+                Polish
+              </Text>
+            </TouchableOpacity>
+
+            {/* Summarize Button */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              className="flex-row items-center gap-1.5 bg-white border border-violet-200 px-4 py-3 rounded-full"
+              onPress={handleOpenSummarize}
+              style={{ elevation: 8 }}
+            >
+              <Ionicons name="sparkles" size={16} color="#8b5cf6" />
+              <Text className="text-sm font-semibold text-violet-700">
+                AI Summarize
+              </Text>
+            </TouchableOpacity>
+            <SummarizeModal
+              visible={summaryModalVisible}
+              title={noteTitle}
+              content={noteContent}
+              onClose={() => setSummaryModalVisible(false)}
+              onAppendToNote={handleAppendSummary}
+              onUnauthorized={() => {
+                setSummaryModalVisible(false);
+                router.push("/login");
+              }}
+            />
+
+            <PolishModal
+              visible={polishModalVisible}
+              content={noteContent}
+              onClose={() => setPolishModalVisible(false)}
+              onReplaceNote={handleReplaceWithPolished}
+              onUnauthorized={() => {
+                setPolishModalVisible(false);
+                router.push("/login");
+              }}
+            />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -369,7 +369,7 @@ export default function Dashboard() {
 
         {/* Existing + (Add Note) Button */}
         <TouchableOpacity
-          onPress={() => router.push("/create")} // 👈 ඔයාගේ create note route එක
+          onPress={() => router.push("/create")}
           activeOpacity={0.85}
           className="w-14 h-14 rounded-full bg-slate-900 justify-center items-center"
           style={{
