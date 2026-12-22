@@ -10,11 +10,14 @@ import {
 import AiAssistModal from "@/components/AiAssistModal";
 import ResourceAssistantModal from "@/components/ResourceAssistantModal";
 import SwipeableNoteCard from "@/components/SwipeableNoteCard";
+import WelcomeHighlightMedia from "@/components/WelcomeHighlightMedia";
+import WelcomeView from "@/components/WelcomeView";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import * as SplashScreen from "expo-splash-screen";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -28,8 +31,6 @@ import {
   View,
 } from "react-native";
 
-const SwipeableNoteCardWithChildren: any = SwipeableNoteCard;
-
 export default function Dashboard() {
   const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]);
@@ -40,15 +41,17 @@ export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [undoNote, setUndoNote] = useState<Note | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const splashHiddenRef = useRef(false);
   const [pendingAiPrompt, setPendingAiPrompt] = useState("");
   const [resourceModalVisible, setResourceModalVisible] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
 
   const handleSaveResourceNote = async (title: string, content: string) => {
     await apiClient.post("/notes", { title, content });
     await fetchNotes();
   };
 
-  // After the login, if there's a pending AI prompt, open the AI modal with that prompt
+  // After login, reopen the AI modal if a pending prompt was saved
   const handleRequireAuth = async (promptToSave: string) => {
     try {
       await AsyncStorage.setItem("pendingAiPrompt", promptToSave);
@@ -62,6 +65,32 @@ export default function Dashboard() {
     router.push("/login");
   };
 
+  const fetchNotes = async () => {
+    try {
+      const data = await getNotes();
+      setNotes(data);
+    } catch (error: any) {
+      if (error.response?.status === 401) {
+        try {
+          await AsyncStorage.removeItem("userToken");
+        } catch (storageError) {
+          console.error("Clear Invalid Session Error:", storageError);
+          Alert.alert("Session Error", "Unable to clear your expired session.");
+        }
+        setNotes([]);
+        setIsLoggedIn(false);
+        return;
+      }
+      console.error(
+        "Fetch Notes Error:",
+        error.response?.data || error.message,
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Restore any saved AI prompt when returning from login
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -89,38 +118,18 @@ export default function Dashboard() {
     }, []),
   );
 
-  const fetchNotes = async () => {
-    try {
-      const data = await getNotes();
-      setNotes(data);
-    } catch (error: any) {
-      if (error.response?.status === 401) {
-        try {
-          await AsyncStorage.removeItem("userToken");
-        } catch (storageError) {
-          console.error("Clear Invalid Session Error:", storageError);
-          Alert.alert("Session Error", "Unable to clear your expired session.");
-        }
-        setNotes([]);
-        setIsLoggedIn(false);
-        return;
-      }
-      console.error(
-        "Fetch Notes Error:",
-        error.response?.data || error.message,
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // refresh notes when the screen is focused
   useFocusEffect(
     useCallback(() => {
+      let active = true;
+
       const checkAuthAndFetch = async () => {
         try {
           const token = await AsyncStorage.getItem("userToken");
+          if (!active) return;
+
           setIsLoggedIn(Boolean(token));
+          setAuthChecked(true);
+
           if (token) {
             await fetchNotes();
           } else {
@@ -129,17 +138,33 @@ export default function Dashboard() {
           }
         } catch (error) {
           console.error("Session Check Error:", error);
+          if (!active) return;
           setIsLoggedIn(false);
           setNotes([]);
           setLoading(false);
+          setAuthChecked(true);
           Alert.alert("Session Error", "Unable to read your saved session.");
         }
       };
+
       void checkAuthAndFetch();
+
+      return () => {
+        active = false;
+      };
     }, []),
   );
 
-  // Search filter + Pinned notes  get to the top of the list
+  useEffect(() => {
+    if (!authChecked || splashHiddenRef.current) return;
+
+    splashHiddenRef.current = true;
+    requestAnimationFrame(() => {
+      SplashScreen.hideAsync().catch(() => {});
+    });
+  }, [authChecked]);
+
+  // Search filter excluding archived notes
   const filteredNotes = notes.filter(
     (note) =>
       !note.isArchived &&
@@ -180,9 +205,20 @@ export default function Dashboard() {
 
   const handleLogout = async () => {
     setProfileMenuVisible(false);
+
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+
     await logoutUser();
+    setUndoNote(null);
+    setNotes([]);
+    setSearchQuery("");
+    setPendingAiPrompt("");
+    setAiModalVisible(false);
+    setResourceModalVisible(false);
     setIsLoggedIn(false);
-    router.replace("/login");
   };
 
   const handleNoteActions = (note: Note) => {
@@ -213,6 +249,22 @@ export default function Dashboard() {
       { text: "Cancel", style: "cancel" },
     ]);
   };
+
+  // Hold native splash screen while checking AsyncStorage token
+  if (!authChecked) {
+    return null;
+  }
+
+  // Show Dedicated Welcome Screen when user is logged out
+  if (!isLoggedIn) {
+    return (
+      <WelcomeView
+        onLoginPress={() => router.push("/login")}
+        onRegisterPress={() => router.push("/register")}
+        mediaSlot={<WelcomeHighlightMedia />}
+      />
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
@@ -251,6 +303,7 @@ export default function Dashboard() {
             <Text className="text-white text-lg font-bold">A</Text>
           </TouchableOpacity>
         </View>
+
         {/* Search Bar */}
         <View
           className="flex-row items-center bg-white rounded-2xl px-3 py-2.5 mb-6"
@@ -279,7 +332,8 @@ export default function Dashboard() {
             </TouchableOpacity>
           )}
         </View>
-        {/*Resource Assistant Section*/}
+
+        {/* Resource Assistant Section */}
         <TouchableOpacity
           onPress={() => {
             setResourceModalVisible(true);
@@ -302,6 +356,7 @@ export default function Dashboard() {
           </View>
           <Feather name="chevron-right" size={18} color="#7c3aed" />
         </TouchableOpacity>
+
         {/* Notes Grid */}
         {loading ? (
           <ActivityIndicator size="large" color="#8b5cf6" className="mt-20" />
@@ -425,7 +480,8 @@ export default function Dashboard() {
         visible={aiModalVisible}
         initialPrompt={pendingAiPrompt}
         onClose={() => {
-          (setAiModalVisible(false), setPendingAiPrompt(""));
+          setAiModalVisible(false);
+          setPendingAiPrompt("");
         }}
         onNoteSaved={() => {
           setAiModalVisible(false);
@@ -512,12 +568,14 @@ export default function Dashboard() {
           </View>
         </TouchableOpacity>
       </Modal>
+
       <ResourceAssistantModal
         visible={resourceModalVisible}
         onClose={() => setResourceModalVisible(false)}
         onSaveNote={handleSaveResourceNote}
         onUnauthorized={() => {
           setResourceModalVisible(false);
+          setIsLoggedIn(false);
           router.push("/login");
         }}
       />
