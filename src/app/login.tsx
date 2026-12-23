@@ -1,4 +1,5 @@
 import { loginUser } from "@/api/authApi";
+import BackButton from "@/components/BackButton";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -8,12 +9,12 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -53,6 +54,10 @@ export default function LoginScreen() {
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
         className="absolute top-0 bottom-0 left-0 right-0"
       />
+
+      <View className="px-5 pt-2">
+        <BackButton onPress={() => router.replace("/")} />
+      </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -105,7 +110,11 @@ export default function LoginScreen() {
               secureTextEntry={!showPassword}
               className="flex-1 text-base text-slate-800"
             />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              hitSlop={10}
+              accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+            >
               <Feather
                 name={showPassword ? "eye-off" : "eye"}
                 size={18}
@@ -138,7 +147,10 @@ export default function LoginScreen() {
           <Text className="text-slate-600 text-sm">
             Don't have an account?{" "}
           </Text>
-          <TouchableOpacity onPress={() => router.push("/register")}>
+          <TouchableOpacity
+            onPress={() => router.push("/register")}
+            hitSlop={6}
+          >
             <Text className="text-violet-700 font-bold text-sm">Sign Up</Text>
           </TouchableOpacity>
         </View>

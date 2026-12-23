@@ -1,24 +1,29 @@
-import { deleteNote, updateNote } from "@/api/noteApi";
+import { archiveNote, deleteNote, updateNote } from "@/api/noteApi";
+import BackButton from "@/components/BackButton";
 import PolishModal from "@/components/PolishModal";
 import SummarizeModal from "@/components/SummarizeModal";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
+  Share,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function NoteDetail() {
   const router = useRouter();
@@ -106,9 +111,44 @@ export default function NoteDetail() {
   const [deleting, setDeleting] = useState(false);
   const [summaryModalVisible, setSummaryModalVisible] = useState(false);
   const [polishModalVisible, setPolishModalVisible] = useState(false);
+  const hasChanges =
+    noteTitle !== (title || "") || noteContent !== (content || "");
+
+  const leaveScreen = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }, [router]);
+
+  const handleBack = useCallback(() => {
+    if (hasChanges) {
+      Alert.alert("Discard changes?", "Your edits have not been saved.", [
+        { text: "Keep Editing", style: "cancel" },
+        {
+          text: "Discard",
+          style: "destructive",
+          onPress: leaveScreen,
+        },
+      ]);
+      return;
+    }
+
+    leaveScreen();
+  }, [hasChanges, leaveScreen]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        handleBack();
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [handleBack]);
 
   const handleOpenSummarize = () => {
-    if (!content || content.trim().length < 20) {
+    if (!noteContent || noteContent.trim().length < 20) {
       Alert.alert(
         "Note Too Short",
         "Please write at least 20 characters before summarizing with AI.",
@@ -119,7 +159,7 @@ export default function NoteDetail() {
   };
 
   const handleOpenPolish = () => {
-    if (!content || content.trim().length < 10) {
+    if (!noteContent || noteContent.trim().length < 10) {
       Alert.alert(
         "Note Too Short",
         "Please write at least 10 characters before polishing with AI.",
@@ -146,7 +186,7 @@ export default function NoteDetail() {
     setSaving(true);
     try {
       await updateNote(String(id), noteTitle.trim(), noteContent.trim());
-      router.back();
+      leaveScreen();
     } catch (error: any) {
       console.error(
         "Update Note Error:",
@@ -162,6 +202,46 @@ export default function NoteDetail() {
     }
   };
 
+  const handleCopy = async () => {
+    try {
+      await Clipboard.setStringAsync(`${noteTitle}\n\n${noteContent}`);
+      Alert.alert("Copied", "Note copied to clipboard.");
+    } catch (error) {
+      console.error("Copy Note Error:", error);
+      Alert.alert("Error", "Unable to copy this note.");
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        title: noteTitle,
+        message: `${noteTitle}\n\n${noteContent}`,
+      });
+    } catch (error) {
+      console.error("Share Note Error:", error);
+      Alert.alert("Error", "Unable to share this note.");
+    }
+  };
+
+  const handleArchive = () => {
+    Alert.alert("Archive Note", "Move this note to your archive?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Archive",
+        onPress: async () => {
+          try {
+            await archiveNote(String(id));
+            leaveScreen();
+          } catch (error) {
+            console.error("Archive Note Error:", error);
+            Alert.alert("Error", "Failed to archive note.");
+          }
+        },
+      },
+    ]);
+  };
+
   const handleDelete = () => {
     Alert.alert("Delete Note", "Are you sure you want to delete this note?", [
       { text: "Cancel", style: "cancel" },
@@ -172,7 +252,7 @@ export default function NoteDetail() {
           setDeleting(true);
           try {
             await deleteNote(String(id));
-            router.back();
+            leaveScreen();
           } catch (error: any) {
             console.error(
               "Delete Note Error:",
@@ -200,51 +280,84 @@ export default function NoteDetail() {
         className="flex-1"
       >
         {/* Top Header */}
-        <View
-          className="flex-row justify-between items-center px-5 pb-4"
-          style={{ paddingTop: Platform.OS === "android" ? 40 : 16 }}
-        >
-          {/* Back Button */}
-          <TouchableOpacity
-            onPress={() => router.back()}
-            activeOpacity={0.7}
-            className="w-11 h-11 rounded-full bg-white/70 border border-white/80 justify-center items-center"
-          >
-            <Feather name="arrow-left" size={22} color="#334155" />
-          </TouchableOpacity>
+        <View className="flex-row justify-between items-center px-5 pt-2 pb-4">
+          <BackButton onPress={handleBack} />
 
           <Text className="text-lg font-bold text-slate-800">Edit Note</Text>
 
-          {/* Right Actions: Delete & Save */}
-          <View className="flex-row items-center gap-2">
-            <TouchableOpacity
-              onPress={handleDelete}
-              activeOpacity={0.7}
-              className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 justify-center items-center"
-            >
-              <Feather name="trash-2" size={18} color="#ef4444" />
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={handleUpdate} activeOpacity={0.8}>
-              <LinearGradient
-                colors={["#06b6d4", "#8b5cf6"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                className="px-4 py-2.5 rounded-xl flex-row items-center gap-1.5"
-              >
-                <Feather name="check" size={18} color="#fff" />
-                <Text className="text-white font-bold text-sm">Save</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            onPress={handleUpdate}
+            activeOpacity={0.8}
+            disabled={saving}
+            className={`flex-row items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 ${
+              saving ? "opacity-50" : ""
+            }`}
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color="#0e7490" />
+            ) : (
+              <>
+                <Feather name="save" size={18} color="#0e7490" />
+                <Text className="text-sm font-semibold text-cyan-700">
+                  Save
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
         </View>
 
         {/* Note Editor Area */}
         <ScrollView
           className="flex-1 px-5"
+          contentContainerStyle={{ paddingBottom: 12 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <View className="flex-row flex-wrap justify-between gap-y-2 mb-4">
+            <TouchableOpacity
+              onPress={handleCopy}
+              activeOpacity={0.8}
+              hitSlop={6}
+              className="w-[48%] min-h-11 flex-row items-center justify-center gap-2 bg-white border border-slate-200 rounded-xl"
+            >
+              <Feather name="copy" size={15} color="#334155" />
+              <Text className="text-xs font-semibold text-slate-700">
+                Copy Note
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleShare}
+              activeOpacity={0.8}
+              hitSlop={6}
+              className="w-[48%] min-h-11 flex-row items-center justify-center gap-2 bg-white border border-slate-200 rounded-xl"
+            >
+              <Feather name="share-2" size={15} color="#334155" />
+              <Text className="text-xs font-semibold text-slate-700">
+                Share
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleArchive}
+              activeOpacity={0.8}
+              hitSlop={6}
+              className="w-[48%] min-h-11 flex-row items-center justify-center gap-2 bg-violet-50 border border-violet-200 rounded-xl"
+            >
+              <Feather name="archive" size={15} color="#7c3aed" />
+              <Text className="text-xs font-semibold text-violet-700">
+                Archive
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleDelete}
+              activeOpacity={0.8}
+              hitSlop={6}
+              className="w-[48%] min-h-11 flex-row items-center justify-center gap-2 bg-red-50 border border-red-200 rounded-xl"
+            >
+              <Feather name="trash-2" size={15} color="#ef4444" />
+              <Text className="text-xs font-semibold text-red-600">Delete</Text>
+            </TouchableOpacity>
+          </View>
+
           <View className="bg-white/70 border border-white/80 rounded-3xl p-5 min-h-[450px]">
             <TextInput
               placeholder="Note Title..."
@@ -264,57 +377,47 @@ export default function NoteDetail() {
               className="flex-1 text-base text-slate-700 leading-6 min-h-[350px]"
             />
           </View>
+          {attachedFiles.length > 0 && (
+            <View className="mt-3 mb-3 gap-2">
+              <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Source Files (Saved on Device)
+              </Text>
+              {attachedFiles.map((file) => (
+                <TouchableOpacity
+                  key={file.uri}
+                  onPress={() => handleOpenResourceFile(file)}
+                  activeOpacity={0.8}
+                  className="flex-row items-center justify-between bg-cyan-50 border border-cyan-200 rounded-2xl px-4 py-3"
+                >
+                  <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+                    <Feather name="file-text" size={16} color="#0e7490" />
+                    <Text
+                      className="text-sm font-semibold text-cyan-900 flex-1"
+                      numberOfLines={1}
+                    >
+                      Open: {file.name}
+                    </Text>
+                  </View>
+                  <Feather name="external-link" size={16} color="#0e7490" />
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </ScrollView>
 
-        {attachedFiles.length > 0 && (
-          <View className="mt-3 gap-2">
-            <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Source Files (Saved on Device)
-            </Text>
-            {attachedFiles.map((file) => (
-              <TouchableOpacity
-                key={file.uri}
-                onPress={() => handleOpenResourceFile(file)}
-                activeOpacity={0.8}
-                className="flex-row items-center justify-between bg-cyan-50 border border-cyan-200 rounded-2xl px-4 py-3"
-              >
-                <View className="flex-row items-center gap-2.5 flex-1 mr-2">
-                  <Feather name="file-text" size={16} color="#0e7490" />
-                  <Text
-                    className="text-sm font-semibold text-cyan-900 flex-1"
-                    numberOfLines={1}
-                  >
-                    Open: {file.name}
-                  </Text>
-                </View>
-                <Feather name="external-link" size={16} color="#0e7490" />
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
         {/* Bottom AI Assist Toolbar */}
-        <View
-          style={{
-            position: "absolute",
-            bottom: 24,
-            left: 20,
-            right: 20,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
+        <View className="px-5 pt-2 pb-3">
           <Text className="text-xs text-slate-500 font-medium">
             {noteContent.length} characters
           </Text>
 
-          <View className="flex-column items-center gap-3">
+          <View className="flex-row gap-3 mt-2">
             {/*Polish Button*/}
             <TouchableOpacity
               onPress={handleOpenPolish}
               activeOpacity={0.85}
-              className="flex-row items-center gap-1.5 bg-white border border-violet-200 px-4 py-3 rounded-full"
+              hitSlop={4}
+              className="flex-1 flex-row items-center justify-center gap-1.5 bg-white border border-violet-200 px-2 py-3 rounded-full"
               style={{ elevation: 8 }}
             >
               <Feather name="edit-3" size={16} color="#7c3aed" />
@@ -326,7 +429,8 @@ export default function NoteDetail() {
             {/* Summarize Button */}
             <TouchableOpacity
               activeOpacity={0.85}
-              className="flex-row items-center gap-1.5 bg-white border border-violet-200 px-4 py-3 rounded-full"
+              hitSlop={4}
+              className="flex-1 flex-row items-center justify-center gap-1.5 bg-white border border-violet-200 px-2 py-3 rounded-full"
               onPress={handleOpenSummarize}
               style={{ elevation: 8 }}
             >

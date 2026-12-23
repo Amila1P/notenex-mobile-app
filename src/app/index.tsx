@@ -298,6 +298,10 @@ export default function Dashboard() {
           </View>
           <TouchableOpacity
             onPress={() => setProfileMenuVisible(true)}
+            activeOpacity={0.8}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Open profile menu"
             className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-slate-200"
           >
             <Text className="text-white text-lg font-bold">A</Text>
@@ -326,6 +330,10 @@ export default function Dashboard() {
           {searchQuery.length > 0 && (
             <TouchableOpacity
               onPress={() => setSearchQuery("")}
+              activeOpacity={0.7}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
               className="mr-2"
             >
               <Feather name="x" size={18} color="#64748b" />
@@ -361,26 +369,76 @@ export default function Dashboard() {
         {loading ? (
           <ActivityIndicator size="large" color="#8b5cf6" className="mt-20" />
         ) : (
-          <View className="flex-row flex-wrap justify-between gap-y-4">
-            {filteredNotes.map((note) => (
-              <SwipeableNoteCard
-                key={note._id}
-                note={note}
-                onPress={() =>
-                  router.push({
-                    pathname: "/note/[id]",
-                    params: {
-                      id: note._id,
-                      title: note.title,
-                      content: note.content,
-                    },
-                  })
-                }
-                onMorePress={() => handleNoteActions(note)}
-                onArchive={handleArchiveWithUndo}
+          filteredNotes.length === 0 ? (
+            <View className="items-center px-6 mt-16">
+              <Feather
+                name={searchQuery.trim() ? "search" : "file-text"}
+                size={42}
+                color="#94a3b8"
               />
-            ))}
-          </View>
+              <Text className="text-lg font-bold text-slate-700 mt-4 text-center">
+                {searchQuery.trim()
+                  ? "No notes match your search"
+                  : notes.length === 0
+                    ? "Your notes start here"
+                    : "No active notes"}
+              </Text>
+              <Text className="text-sm text-slate-500 mt-1 text-center">
+                {searchQuery.trim()
+                  ? "Try another search or clear the current query."
+                  : notes.length === 0
+                    ? "Create a note to keep your ideas organized."
+                    : "Your notes may be in the archive."}
+              </Text>
+              {searchQuery.trim() ? (
+                <TouchableOpacity
+                  onPress={() => setSearchQuery("")}
+                  activeOpacity={0.85}
+                  className="mt-5 bg-white border border-slate-200 rounded-xl px-5 py-3"
+                >
+                  <Text className="font-bold text-violet-700">Clear Search</Text>
+                </TouchableOpacity>
+              ) : notes.length === 0 ? (
+                <TouchableOpacity
+                  onPress={() => router.push("/create")}
+                  activeOpacity={0.85}
+                  className="mt-5 rounded-xl overflow-hidden"
+                >
+                  <LinearGradient
+                    colors={["#06b6d4", "#8b5cf6"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    className="px-5 py-3"
+                  >
+                    <Text className="text-white font-bold">
+                      Create Your First Note
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : (
+            <View className="flex-row flex-wrap justify-between gap-y-4">
+              {filteredNotes.map((note) => (
+                <SwipeableNoteCard
+                  key={note._id}
+                  note={note}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/note/[id]",
+                      params: {
+                        id: note._id,
+                        title: note.title,
+                        content: note.content,
+                      },
+                    })
+                  }
+                  onMorePress={() => handleNoteActions(note)}
+                  onArchive={handleArchiveWithUndo}
+                />
+              ))}
+            </View>
+          )
         )}
       </ScrollView>
 
@@ -524,6 +582,21 @@ export default function Dashboard() {
               elevation: 8,
             }}
           >
+            <View className="flex-row items-center justify-between px-3 py-2">
+              <Text className="text-xs font-bold uppercase text-slate-400">
+                Account
+              </Text>
+              <TouchableOpacity
+                onPress={() => setProfileMenuVisible(false)}
+                activeOpacity={0.7}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close profile menu"
+                className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+              >
+                <Feather name="x" size={16} color="#475569" />
+              </TouchableOpacity>
+            </View>
             {isLoggedIn ? (
               <>
                 <TouchableOpacity

@@ -1,4 +1,5 @@
 import { deleteNote, getNotes, Note, unarchiveNote } from "@/api/noteApi";
+import BackButton from "@/components/BackButton";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -6,13 +7,12 @@ import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
-    Platform,
-    SafeAreaView,
     ScrollView,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ArchiveScreen() {
   const router = useRouter();
@@ -72,15 +72,9 @@ export default function ArchiveScreen() {
 
       {/* Header */}
       <View
-        className="flex-row items-center px-5 pb-4 gap-4"
-        style={{ paddingTop: Platform.OS === "android" ? 40 : 16 }}
+        className="flex-row items-center px-5 pt-2 pb-4 gap-4"
       >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-10 h-10 rounded-full bg-white/80 justify-center items-center border border-white"
-        >
-          <Feather name="arrow-left" size={20} color="#334155" />
-        </TouchableOpacity>
+        <BackButton onPress={() => router.replace("/")} />
         <Text className="text-xl font-bold text-slate-800">Archived Notes</Text>
       </View>
 
@@ -114,7 +108,9 @@ export default function ArchiveScreen() {
                 <View className="flex-row justify-end gap-3 pt-2 border-t border-slate-200/60">
                   <TouchableOpacity
                     onPress={() => handleRestore(note._id)}
-                    className="flex-row items-center gap-1.5 bg-violet-100 px-3 py-1.5 rounded-xl"
+                    activeOpacity={0.8}
+                    hitSlop={6}
+                    className="min-h-11 flex-row items-center gap-1.5 bg-violet-100 px-3 py-2 rounded-xl"
                   >
                     <Feather name="rotate-ccw" size={14} color="#7c3aed" />
                     <Text className="text-violet-700 font-semibold text-xs">
@@ -123,7 +119,9 @@ export default function ArchiveScreen() {
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleDelete(note._id)}
-                    className="flex-row items-center gap-1.5 bg-red-50 px-3 py-1.5 rounded-xl"
+                    activeOpacity={0.8}
+                    hitSlop={6}
+                    className="min-h-11 flex-row items-center gap-1.5 bg-red-50 px-3 py-2 rounded-xl"
                   >
                     <Feather name="trash-2" size={14} color="#ef4444" />
                     <Text className="text-red-600 font-semibold text-xs">

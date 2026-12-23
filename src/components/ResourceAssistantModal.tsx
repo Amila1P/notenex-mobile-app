@@ -368,6 +368,10 @@ export default function ResourceAssistantModal({
 
             <TouchableOpacity
               onPress={onClose}
+              activeOpacity={0.7}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Close resource assistant"
               className="w-9 h-9 rounded-full bg-slate-100 justify-center items-center"
             >
               <Feather name="x" size={19} color="#475569" />
@@ -433,6 +437,10 @@ export default function ResourceAssistantModal({
                         <TouchableOpacity
                           onPress={() => handleRemovePending(file.uri)}
                           disabled={uploading}
+                          activeOpacity={0.7}
+                          hitSlop={10}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove ${file.name}`}
                         >
                           <Feather name="x-circle" size={18} color="#94a3b8" />
                         </TouchableOpacity>
@@ -491,9 +499,17 @@ export default function ResourceAssistantModal({
                   {uploadedResources.length} loaded:{" "}
                   {uploadedResources.map((r) => r.originalName).join(", ")}
                 </Text>
-                <TouchableOpacity onPress={handleResetSession}>
+                <TouchableOpacity
+                  onPress={handleResetSession}
+                  activeOpacity={0.7}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Change files"
+                  className="flex-row items-center gap-1"
+                >
+                  <Feather name="arrow-left" size={13} color="#7c3aed" />
                   <Text className="text-xs font-bold text-violet-600">
-                    New Files
+                    Change Files
                   </Text>
                 </TouchableOpacity>
               </View>

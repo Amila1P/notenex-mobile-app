@@ -164,6 +164,10 @@ export default function SummarizeModal({
 
             <TouchableOpacity
               onPress={onClose}
+              activeOpacity={0.7}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Close summary"
               className="w-9 h-9 rounded-full bg-slate-100 justify-center items-center"
             >
               <Feather name="x" size={20} color="#475569" />

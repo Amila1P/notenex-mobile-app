@@ -1,26 +1,64 @@
 import { createNote } from "@/api/noteApi";
+import AiAssistModal from "@/components/AiAssistModal";
+import BackButton from "@/components/BackButton";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CreateNote() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [aiModalVisible, setAiModalVisible] = useState(false);
+
+  const handleBack = useCallback(() => {
+    if (title.trim() || content.trim()) {
+      Alert.alert("Discard changes?", "Your note has not been saved.", [
+        { text: "Keep Editing", style: "cancel" },
+        {
+          text: "Discard",
+          style: "destructive",
+          onPress: () => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/");
+          },
+        },
+      ]);
+      return;
+    }
+
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }, [content, router, title]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        handleBack();
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [handleBack]);
 
   const handleSave = async () => {
     if (!title.trim() || !content.trim()) {
@@ -31,7 +69,8 @@ export default function CreateNote() {
     setLoading(true);
     try {
       await createNote(title.trim(), content.trim());
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace("/");
     } catch (error: any) {
       console.error(
         "Create Note Error:",
@@ -60,17 +99,8 @@ export default function CreateNote() {
         className="flex-1"
       >
         {/* Top Header */}
-        <View
-          className="flex-row justify-between items-center px-5 pb-4"
-          style={{ paddingTop: Platform.OS === "android" ? 40 : 16 }}
-        >
-          <TouchableOpacity
-            onPress={() => router.back()}
-            activeOpacity={0.7}
-            className="w-11 h-11 rounded-full bg-white/70 border border-white/80 justify-center items-center"
-          >
-            <Feather name="arrow-left" size={22} color="#334155" />
-          </TouchableOpacity>
+        <View className="flex-row justify-between items-center px-5 pt-2 pb-4">
+          <BackButton onPress={handleBack} />
 
           <Text className="text-lg font-bold text-slate-800">New Note</Text>
 
@@ -78,22 +108,15 @@ export default function CreateNote() {
             onPress={handleSave}
             activeOpacity={0.8}
             disabled={loading}
+            hitSlop={8}
+            className={`flex-row items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2`}
           >
-            <LinearGradient
-              colors={["#06b6d4", "#8b5cf6"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              className="px-4 py-2.5 rounded-xl flex-row items-center gap-1.5"
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <>
-                  <Ionicons name="checkmark" size={18} color="#fff" />
-                  <Text className="text-white font-bold text-sm">Save</Text>
-                </>
-              )}
-            </LinearGradient>
+            {loading ? (
+              <ActivityIndicator size="small" color="#0e7490" />
+            ) : (
+              <Feather name="save" size={18} color="#0e7490" />
+            )}
+            <Text className="text-sm font-semibold text-cyan-700">Save</Text>
           </TouchableOpacity>
         </View>
 
@@ -131,6 +154,7 @@ export default function CreateNote() {
           </Text>
 
           <TouchableOpacity
+            onPress={() => setAiModalVisible(true)}
             activeOpacity={0.8}
             className="flex-row items-center gap-2 bg-white/80 border border-violet-200 px-4 py-2.5 rounded-full"
           >
@@ -141,6 +165,28 @@ export default function CreateNote() {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+      <AiAssistModal
+        visible={aiModalVisible}
+        onClose={() => setAiModalVisible(false)}
+        onNoteSaved={() => {
+          setAiModalVisible(false);
+          if (router.canGoBack()) router.back();
+          else router.replace("/");
+        }}
+        onRequireAuth={async (pendingPrompt) => {
+          try {
+            await AsyncStorage.setItem("pendingAiPrompt", pendingPrompt);
+            setAiModalVisible(false);
+            router.push("/login");
+          } catch (error) {
+            console.error("Save Pending AI Prompt Error:", error);
+            Alert.alert(
+              "Error",
+              "Unable to save your prompt. Please try again.",
+            );
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }

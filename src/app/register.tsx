@@ -1,4 +1,5 @@
 import { loginUser, registerUser } from "@/api/authApi";
+import BackButton from "@/components/BackButton";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,13 +10,13 @@ import {
     Alert,
     KeyboardAvoidingView,
     Platform,
-    SafeAreaView,
     ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -74,6 +75,10 @@ export default function RegisterScreen() {
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
         className="absolute top-0 bottom-0 left-0 right-0"
       />
+
+      <View className="px-5 pt-2">
+        <BackButton onPress={() => router.replace("/")} />
+      </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -141,7 +146,11 @@ export default function RegisterScreen() {
                 secureTextEntry={!showPassword}
                 className="flex-1 ml-3 text-slate-800 text-base"
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={10}
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+              >
                 <Feather
                   name={showPassword ? "eye-off" : "eye"}
                   size={18}
@@ -192,7 +201,10 @@ export default function RegisterScreen() {
             <Text className="text-slate-600 text-sm">
               Already have an account?{" "}
             </Text>
-            <TouchableOpacity onPress={() => router.replace("/login")}>
+            <TouchableOpacity
+              onPress={() => router.replace("/login")}
+              hitSlop={6}
+            >
               <Text className="text-violet-700 font-bold text-sm">Sign In</Text>
             </TouchableOpacity>
           </View>

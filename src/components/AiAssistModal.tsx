@@ -190,6 +190,10 @@ export default function AiAssistModal({
 
             <TouchableOpacity
               onPress={handleClose}
+              activeOpacity={0.7}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Close AI assistant"
               className="w-9 h-9 rounded-full bg-slate-100 justify-center items-center"
             >
               <Feather name="x" size={20} color="#475569" />
@@ -262,30 +266,42 @@ export default function AiAssistModal({
 
           {/* Save as Note Button */}
           {generated && !loading && (
-            <TouchableOpacity
-              onPress={handleSaveNote}
-              disabled={saving}
-              activeOpacity={0.85}
-              className="mb-4"
-            >
-              <LinearGradient
-                colors={["#06b6d4", "#8b5cf6"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                className="py-3 rounded-2xl flex-row items-center justify-center gap-2"
+            <View className="mb-4">
+              <TouchableOpacity
+                onPress={() => setGenerated(null)}
+                activeOpacity={0.8}
+                hitSlop={6}
+                className="flex-row items-center justify-center gap-1.5 py-2 mb-2"
               >
-                {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <>
-                    <Feather name="check-circle" size={18} color="#fff" />
-                    <Text className="text-white font-bold text-sm">
-                      Save as Note
-                    </Text>
-                  </>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
+                <Feather name="arrow-left" size={15} color="#7c3aed" />
+                <Text className="text-violet-700 font-semibold text-sm">
+                  Back to editing
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleSaveNote}
+                disabled={saving}
+                activeOpacity={0.85}
+              >
+                <LinearGradient
+                  colors={["#06b6d4", "#8b5cf6"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  className="py-3 rounded-2xl flex-row items-center justify-center gap-2"
+                >
+                  {saving ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <>
+                      <Feather name="check-circle" size={18} color="#fff" />
+                      <Text className="text-white font-bold text-sm">
+                        Save as Note
+                      </Text>
+                    </>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
           )}
 
           {/* Prompt Input Bar */}
@@ -294,14 +310,35 @@ export default function AiAssistModal({
               placeholder="Type a note idea..."
               placeholderTextColor="#94a3b8"
               value={prompt}
-              onChangeText={setPrompt}
+              onChangeText={(value) => {
+                setPrompt(value);
+                if (generated) setGenerated(null);
+              }}
               editable={!loading}
               className="flex-1 text-base text-slate-800 py-1"
             />
+            {prompt.length > 0 && (
+              <TouchableOpacity
+                onPress={() => {
+                  setPrompt("");
+                  setGenerated(null);
+                }}
+                disabled={loading}
+                activeOpacity={0.7}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Clear prompt"
+              >
+                <Feather name="x-circle" size={19} color="#64748b" />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               onPress={() => handleGenerate()}
               disabled={loading}
               activeOpacity={0.8}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel="Generate note"
             >
               <LinearGradient
                 colors={["#06b6d4", "#8b5cf6"]}
