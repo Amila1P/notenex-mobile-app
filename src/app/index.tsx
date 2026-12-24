@@ -12,12 +12,16 @@ import ResourceAssistantModal from "@/components/ResourceAssistantModal";
 import SwipeableNoteCard from "@/components/SwipeableNoteCard";
 import WelcomeHighlightMedia from "@/components/WelcomeHighlightMedia";
 import WelcomeView from "@/components/WelcomeView";
+import {
+  formatNoteCardDate,
+  groupNotesByDate,
+} from "@/utils/groupNotesByDate";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -170,11 +174,20 @@ export default function Dashboard() {
   }, [authChecked]);
 
   // Search filter excluding archived notes
-  const filteredNotes = notes.filter(
-    (note) =>
-      !note.isArchived &&
-      (note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        note.content.toLowerCase().includes(searchQuery.toLowerCase())),
+  const filteredNotes = useMemo(
+    () =>
+      notes.filter(
+        (note) =>
+          !note.isArchived &&
+          (note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            note.content.toLowerCase().includes(searchQuery.toLowerCase())),
+      ),
+    [notes, searchQuery],
+  );
+
+  const groupedNotes = useMemo(
+    () => groupNotesByDate(filteredNotes),
+    [filteredNotes],
   );
 
   const handleArchiveWithUndo = async (note: Note) => {
@@ -452,24 +465,56 @@ export default function Dashboard() {
               ) : null}
             </View>
           ) : (
-            <View className="flex-row flex-wrap justify-between gap-y-4">
-              {filteredNotes.map((note) => (
-                <SwipeableNoteCard
-                  key={note._id}
-                  note={note}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/note/[id]",
-                      params: {
-                        id: note._id,
-                        title: note.title,
-                        content: note.content,
-                      },
-                    })
-                  }
-                  onMorePress={() => handleNoteActions(note)}
-                  onArchive={handleArchiveWithUndo}
-                />
+            <View>
+              {groupedNotes.map((group, groupIndex) => (
+                <View
+                  key={group.title}
+                  className={groupIndex === 0 ? "mt-2" : "mt-5"}
+                >
+                  {/* Section Header */}
+                  <View className="flex-row items-center justify-between px-1 mb-2.5">
+                    <Text className="text-[11px] font-bold tracking-wider text-slate-500">
+                      {group.title}
+                    </Text>
+                    <Text className="text-[11px] font-semibold text-slate-400">
+                      {group.notes.length}
+                    </Text>
+                  </View>
+
+                  {/* Standalone Rectangular Cards */}
+                  <View style={{ width: "100%" }}>
+                    {group.notes.map((note, idx) => (
+                      <View
+                        key={note._id}
+                        style={{
+                          marginBottom:
+                            idx === group.notes.length - 1 ? 0 : 10,
+                        }}
+                      >
+                        <SwipeableNoteCard
+                          note={note}
+                          formattedDate={formatNoteCardDate(
+                            note.updatedAt || note.createdAt,
+                          )}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/note/[id]",
+                              params: {
+                                id: note._id,
+                                title: note.title,
+                                content: note.content,
+                                updatedAt: note.updatedAt ?? "",
+                                createdAt: note.createdAt ?? "",
+                              },
+                            })
+                          }
+                          onMorePress={() => handleNoteActions(note)}
+                          onArchive={handleArchiveWithUndo}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                </View>
               ))}
             </View>
           )

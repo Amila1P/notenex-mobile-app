@@ -2,6 +2,7 @@ import { archiveNote, deleteNote, updateNote } from "@/api/noteApi";
 import BackButton from "@/components/BackButton";
 import PolishModal from "@/components/PolishModal";
 import SummarizeModal from "@/components/SummarizeModal";
+import { formatNoteDetailTimestamp } from "@/utils/groupNotesByDate";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
@@ -30,17 +31,28 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+const getSingleParam = (value?: string | string[]): string => {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return value ?? "";
+};
+
 export default function NoteDetail() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id, title, content } = useLocalSearchParams<{
+  const { id, title, content, updatedAt, createdAt } = useLocalSearchParams<{
     id: string;
     title?: string;
     content?: string;
+    updatedAt?: string;
+    createdAt?: string;
   }>();
 
   const [noteTitle, setNoteTitle] = useState(title || "");
   const [noteContent, setNoteContent] = useState(content || "");
+  const [savedTimestamp, setSavedTimestamp] = useState(
+    () => getSingleParam(updatedAt) || getSingleParam(createdAt),
+  );
+  const formattedTimestamp = formatNoteDetailTimestamp(savedTimestamp);
 
   const attachedFiles = (() => {
     if (!content) return [];
@@ -209,7 +221,14 @@ export default function NoteDetail() {
 
     setSaving(true);
     try {
-      await updateNote(String(id), noteTitle.trim(), noteContent.trim());
+      const updated = await updateNote(
+        String(id),
+        noteTitle.trim(),
+        noteContent.trim(),
+      );
+      if (updated?.updatedAt || updated?.createdAt) {
+        setSavedTimestamp(updated.updatedAt || updated.createdAt);
+      }
       leaveScreen();
     } catch (error: any) {
       console.error(
@@ -403,8 +422,21 @@ export default function NoteDetail() {
               placeholderTextColor="#94a3b8"
               value={noteTitle}
               onChangeText={setNoteTitle}
-              className="text-2xl font-bold text-slate-800 mb-4 pb-3 border-b border-slate-200/80"
+              className="text-2xl font-bold text-slate-800 mb-3 pb-3 border-b border-slate-200/80"
             />
+
+            {formattedTimestamp && (
+              <View className="flex-row items-center gap-1.5 mb-3">
+                <Feather name="clock" size={13} color="#94a3b8" />
+                <Text
+                  className="text-xs text-slate-400 font-medium"
+                  style={{ flexShrink: 1 }}
+                  numberOfLines={1}
+                >
+                  {formattedTimestamp}
+                </Text>
+              </View>
+            )}
 
             <TextInput
               placeholder="Write your note..."
