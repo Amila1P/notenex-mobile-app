@@ -1,6 +1,5 @@
 import { Note } from "@/api/noteApi";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRef } from "react";
 import {
     Animated,
@@ -58,42 +57,42 @@ export default function SwipeableNoteCard({
     <Animated.View
       {...panResponder.panHandlers}
       style={{
+        width: "48%",
+        minHeight: 138,
+        backgroundColor: "#ffffff",
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: "#e2e8f0",
         transform: [{ translateX }],
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.08,
-        shadowRadius: 15,
-        elevation: 5,
+        shadowColor: "#0f172a",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.06,
+        shadowRadius: 10,
+        elevation: 3,
       }}
-      className="w-[47%] aspect-[0.85] rounded-2xl overflow-hidden"
     >
       <TouchableOpacity
         activeOpacity={0.75}
         onPress={onPress}
-        className="flex-1"
+        style={{ flex: 1, padding: 16 }}
       >
-        <LinearGradient
-          colors={["rgba(255,255,255,0.85)", "rgba(255,255,255,0.45)"]}
-          className="flex-1 p-4 border border-white/60 rounded-2xl"
-        >
-          <View className="flex-row justify-between items-start mb-3">
-            <Text
-              className="text-base font-bold text-slate-800 flex-1 mr-2"
-              numberOfLines={1}
-            >
-              {note.title}
-            </Text>
-            <TouchableOpacity
-              onPress={onMorePress}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Feather name="more-horizontal" size={20} color="#475569" />
-            </TouchableOpacity>
-          </View>
-          <Text className="text-sm text-slate-600 leading-5" numberOfLines={4}>
-            {note.content}
+        <View className="flex-row justify-between items-center mb-2.5">
+          <Text
+            className="text-base font-bold text-slate-800 flex-1 mr-2"
+            numberOfLines={1}
+          >
+            {note.title}
           </Text>
-        </LinearGradient>
+          <TouchableOpacity
+            onPress={onMorePress}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Feather name="more-horizontal" size={18} color="#475569" />
+          </TouchableOpacity>
+        </View>
+        <Text className="text-sm text-slate-600 leading-5" numberOfLines={4}>
+          {note.content}
+        </Text>
       </TouchableOpacity>
     </Animated.View>
   );

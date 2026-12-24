@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Dimensions,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface AiAssistModalProps {
   visible: boolean;
@@ -43,14 +46,40 @@ export default function AiAssistModal({
   onNoteSaved,
   onRequireAuth,
 }: AiAssistModalProps) {
+  const insets = useSafeAreaInsets();
   const [prompt, setPrompt] = useState(initialPrompt);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [generated, setGenerated] = useState<{
     title: string;
     content: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardHeight(0);
+      return;
+    }
+
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible]);
 
   // Check login status and reset prompt when modal opens
   useEffect(() => {
@@ -119,7 +148,10 @@ export default function AiAssistModal({
         await requireAuthentication(query, true);
         return;
       }
-      console.error("AI Generation Error:", error.response?.data || error.message);
+      console.error(
+        "AI Generation Error:",
+        error.response?.data || error.message,
+      );
       Alert.alert("Error", "AI could not generate the note. Please try again.");
     } finally {
       setLoading(false);
@@ -147,6 +179,14 @@ export default function AiAssistModal({
     onClose();
   };
 
+  const screenHeight = Dimensions.get("window").height;
+  const androidBottomOffset =
+    Platform.OS === "android" ? Math.max(0, keyboardHeight) : 0;
+  const sheetMaxHeight = Math.max(
+    280,
+    Math.round(screenHeight * 0.88) - androidBottomOffset,
+  );
+
   return (
     <Modal
       visible={visible}
@@ -160,25 +200,38 @@ export default function AiAssistModal({
           flex: 1,
           justifyContent: "flex-end",
           backgroundColor: "rgba(0, 0, 0, 0.45)",
+          paddingBottom: androidBottomOffset,
         }}
       >
         <View
-          className="bg-white rounded-t-3xl p-5 max-h-[85%] border-t border-white/80"
-          style={{ maxHeight: "85%" }}
+          className="bg-white rounded-t-3xl px-5 pt-4 border-t border-slate-100"
+          style={{
+            maxHeight: sheetMaxHeight,
+            paddingBottom:
+              keyboardHeight > 0 ? 12 : Math.max(insets.bottom, 16),
+          }}
         >
           {/* Top Drag Handle */}
           <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-4" />
 
           {/* Header */}
           <View className="flex-row justify-between items-center mb-4">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row items-center gap-2.5 flex-1 mr-2">
               <LinearGradient
                 colors={["#06b6d4", "#8b5cf6"]}
-                className="w-9 h-9 rounded-xl justify-center items-center"
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
               >
                 <Ionicons name="sparkles" size={18} color="#fff" />
               </LinearGradient>
-              <View>
+              <View className="flex-1">
                 <Text className="text-lg font-bold text-slate-800">
                   NoteNex AI
                 </Text>
@@ -191,12 +244,12 @@ export default function AiAssistModal({
             <TouchableOpacity
               onPress={handleClose}
               activeOpacity={0.7}
-              hitSlop={10}
+              hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel="Close AI assistant"
               className="w-9 h-9 rounded-full bg-slate-100 justify-center items-center"
             >
-              <Feather name="x" size={20} color="#475569" />
+              <Feather name="x" size={19} color="#475569" />
             </TouchableOpacity>
           </View>
 
@@ -214,31 +267,32 @@ export default function AiAssistModal({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mb-4"
+            keyboardShouldPersistTaps="handled"
+            className="-mx-5 mb-4"
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
           >
-            <View className="flex-row gap-2">
-              {QUICK_PROMPTS.map((item) => (
-                <TouchableOpacity
-                  key={item}
-                  disabled={loading}
-                  onPress={() => {
-                    setPrompt(item);
-                    handleGenerate(item);
-                  }}
-                  className="bg-violet-50 border border-violet-200 px-3.5 py-2 rounded-full"
-                >
-                  <Text className="text-xs font-semibold text-violet-700">
-                    {item}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {QUICK_PROMPTS.map((item) => (
+              <TouchableOpacity
+                key={item}
+                disabled={loading}
+                onPress={() => {
+                  setPrompt(item);
+                  handleGenerate(item);
+                }}
+                className="bg-violet-50 border border-violet-200 px-3.5 py-2 rounded-full"
+              >
+                <Text className="text-xs font-semibold text-violet-700">
+                  {item}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </ScrollView>
 
           {/* AI Response Area */}
           <ScrollView
-            className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 min-h-[160px] max-h-[260px] mb-4"
+            className="bg-slate-50 border border-slate-200 rounded-2xl p-4 min-h-[140px] max-h-[240px] mb-4"
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
             {loading ? (
               <View className="flex-row items-center gap-2 py-4">
@@ -257,7 +311,7 @@ export default function AiAssistModal({
                 </Text>
               </View>
             ) : (
-              <Text className="text-slate-400 text-sm">
+              <Text className="text-slate-400 text-sm leading-5">
                 Select a quick prompt above or type an idea below to generate a
                 structured note.
               </Text>
@@ -282,30 +336,27 @@ export default function AiAssistModal({
                 onPress={handleSaveNote}
                 disabled={saving}
                 activeOpacity={0.85}
+                style={{ minHeight: 46 }}
+                className={`flex-row items-center justify-center gap-1.5 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-2.5 ${
+                  saving ? "opacity-50" : ""
+                }`}
               >
-                <LinearGradient
-                  colors={["#06b6d4", "#8b5cf6"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  className="py-3 rounded-2xl flex-row items-center justify-center gap-2"
-                >
-                  {saving ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <>
-                      <Feather name="check-circle" size={18} color="#fff" />
-                      <Text className="text-white font-bold text-sm">
-                        Save as Note
-                      </Text>
-                    </>
-                  )}
-                </LinearGradient>
+                {saving ? (
+                  <ActivityIndicator size="small" color="#0e7490" />
+                ) : (
+                  <>
+                    <Feather name="save" size={17} color="#0e7490" />
+                    <Text className="text-sm font-semibold text-cyan-700">
+                      Save as Note
+                    </Text>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
           )}
 
           {/* Prompt Input Bar */}
-          <View className="flex-row items-center bg-slate-100 rounded-2xl px-3 py-2 gap-2">
+          <View className="flex-row items-center bg-slate-100 border border-slate-200/70 rounded-2xl pl-4 pr-2 py-1.5 gap-2">
             <TextInput
               placeholder="Type a note idea..."
               placeholderTextColor="#94a3b8"
@@ -315,7 +366,7 @@ export default function AiAssistModal({
                 if (generated) setGenerated(null);
               }}
               editable={!loading}
-              className="flex-1 text-base text-slate-800 py-1"
+              className="flex-1 text-base text-slate-800 py-1.5"
             />
             {prompt.length > 0 && (
               <TouchableOpacity
@@ -342,7 +393,15 @@ export default function AiAssistModal({
             >
               <LinearGradient
                 colors={["#06b6d4", "#8b5cf6"]}
-                className="p-2.5 rounded-xl"
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 14,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
                 <Feather name="send" size={16} color="#fff" />
               </LinearGradient>

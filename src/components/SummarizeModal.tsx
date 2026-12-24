@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface SummarizeModalProps {
   visible: boolean;
@@ -35,6 +36,7 @@ export default function SummarizeModal({
   onAppendToNote,
   onUnauthorized,
 }: SummarizeModalProps) {
+  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
   const [summaryData, setSummaryData] = useState<NoteSummary | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -129,8 +131,11 @@ export default function SummarizeModal({
         }}
       >
         <View
-          className="bg-white rounded-t-3xl p-5 border-t border-white/80"
-          style={{ maxHeight: "82%" }}
+          className="bg-white rounded-t-3xl px-5 pt-4 border-t border-slate-100"
+          style={{
+            maxHeight: "82%",
+            paddingBottom: Math.max(insets.bottom, 16),
+          }}
         >
           {/* Drag Handle */}
           <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-4" />

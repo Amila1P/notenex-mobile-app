@@ -14,19 +14,25 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Share,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 export default function NoteDetail() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id, title, content } = useLocalSearchParams<{
     id: string;
     title?: string;
@@ -111,6 +117,24 @@ export default function NoteDetail() {
   const [deleting, setDeleting] = useState(false);
   const [summaryModalVisible, setSummaryModalVisible] = useState(false);
   const [polishModalVisible, setPolishModalVisible] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvent, () =>
+      setKeyboardVisible(true),
+    );
+    const hideSub = Keyboard.addListener(hideEvent, () =>
+      setKeyboardVisible(false),
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   const hasChanges =
     noteTitle !== (title || "") || noteContent !== (content || "");
 
@@ -268,50 +292,56 @@ export default function NoteDetail() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-50">
+    <SafeAreaView className="flex-1 bg-slate-50" edges={["top", "left", "right"]}>
       {/* Background Gradient */}
       <LinearGradient
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
-        className="absolute top-0 bottom-0 left-0 right-0"
+        style={StyleSheet.absoluteFill}
       />
+
+      {/* Pinned Top Header */}
+      <View className="flex-row justify-between items-center px-5 pt-2 pb-4 relative">
+        <BackButton onPress={handleBack} />
+
+        <View
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          className="justify-center items-center pb-2"
+        >
+          <Text className="text-lg font-bold text-slate-800">Edit Note</Text>
+        </View>
+
+        <TouchableOpacity
+          onPress={handleUpdate}
+          activeOpacity={0.8}
+          disabled={saving}
+          hitSlop={8}
+          style={{ minHeight: 40 }}
+          className={`flex-row items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3.5 ${
+            saving ? "opacity-50" : ""
+          }`}
+        >
+          {saving ? (
+            <ActivityIndicator size="small" color="#0e7490" />
+          ) : (
+            <Feather name="save" size={16} color="#0e7490" />
+          )}
+          <Text className="text-sm font-semibold text-cyan-700">Save</Text>
+        </TouchableOpacity>
+      </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
+        keyboardVerticalOffset={Platform.OS === "ios" ? insets.top + 56 : 0}
+        style={{ flex: 1 }}
       >
-        {/* Top Header */}
-        <View className="flex-row justify-between items-center px-5 pt-2 pb-4">
-          <BackButton onPress={handleBack} />
-
-          <Text className="text-lg font-bold text-slate-800">Edit Note</Text>
-
-          <TouchableOpacity
-            onPress={handleUpdate}
-            activeOpacity={0.8}
-            disabled={saving}
-            className={`flex-row items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 ${
-              saving ? "opacity-50" : ""
-            }`}
-          >
-            {saving ? (
-              <ActivityIndicator size="small" color="#0e7490" />
-            ) : (
-              <>
-                <Feather name="save" size={18} color="#0e7490" />
-                <Text className="text-sm font-semibold text-cyan-700">
-                  Save
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-
         {/* Note Editor Area */}
         <ScrollView
           className="flex-1 px-5"
-          contentContainerStyle={{ paddingBottom: 12 }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           <View className="flex-row flex-wrap justify-between gap-y-2 mb-4">
             <TouchableOpacity
@@ -358,13 +388,22 @@ export default function NoteDetail() {
             </TouchableOpacity>
           </View>
 
-          <View className="bg-white/70 border border-white/80 rounded-3xl p-5 min-h-[450px]">
+          <View
+            className="flex-1 bg-white border border-slate-200/80 rounded-3xl px-5 py-4 min-h-[340px]"
+            style={{
+              shadowColor: "#0f172a",
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.04,
+              shadowRadius: 10,
+              elevation: 2,
+            }}
+          >
             <TextInput
               placeholder="Note Title..."
               placeholderTextColor="#94a3b8"
               value={noteTitle}
               onChangeText={setNoteTitle}
-              className="text-2xl font-bold text-slate-800 mb-4 pb-3 border-b border-slate-200/70"
+              className="text-2xl font-bold text-slate-800 mb-4 pb-3 border-b border-slate-200/80"
             />
 
             <TextInput
@@ -374,11 +413,11 @@ export default function NoteDetail() {
               onChangeText={setNoteContent}
               multiline
               textAlignVertical="top"
-              className="flex-1 text-base text-slate-700 leading-6 min-h-[350px]"
+              className="flex-1 text-base text-slate-700 leading-6 min-h-[260px]"
             />
           </View>
           {attachedFiles.length > 0 && (
-            <View className="mt-3 mb-3 gap-2">
+            <View className="mt-4 mb-2 gap-2">
               <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Source Files (Saved on Device)
               </Text>
@@ -406,22 +445,34 @@ export default function NoteDetail() {
         </ScrollView>
 
         {/* Bottom AI Assist Toolbar */}
-        <View className="px-5 pt-2 pb-3">
+        <View
+          className="px-5 pt-3 flex-row items-center justify-between gap-2"
+          style={{
+            paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 14),
+          }}
+        >
           <Text className="text-xs text-slate-500 font-medium">
             {noteContent.length} characters
           </Text>
 
-          <View className="flex-row gap-3 mt-2">
-            {/*Polish Button*/}
+          <View className="flex-row items-center gap-2">
+            {/* Polish Button */}
             <TouchableOpacity
               onPress={handleOpenPolish}
               activeOpacity={0.85}
               hitSlop={4}
-              className="flex-1 flex-row items-center justify-center gap-1.5 bg-white border border-violet-200 px-2 py-3 rounded-full"
-              style={{ elevation: 8 }}
+              className="flex-row items-center justify-center gap-1.5 bg-white border border-violet-200 px-3.5 rounded-full"
+              style={{
+                minHeight: 42,
+                shadowColor: "#0f172a",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.06,
+                shadowRadius: 6,
+                elevation: 3,
+              }}
             >
-              <Feather name="edit-3" size={16} color="#7c3aed" />
-              <Text className="text-violet-700 font-semiold text-sm">
+              <Feather name="edit-3" size={15} color="#7c3aed" />
+              <Text className="text-violet-700 font-semibold text-sm">
                 Polish
               </Text>
             </TouchableOpacity>
@@ -430,39 +481,47 @@ export default function NoteDetail() {
             <TouchableOpacity
               activeOpacity={0.85}
               hitSlop={4}
-              className="flex-1 flex-row items-center justify-center gap-1.5 bg-white border border-violet-200 px-2 py-3 rounded-full"
+              className="flex-row items-center justify-center gap-1.5 bg-white border border-violet-200 px-3.5 rounded-full"
               onPress={handleOpenSummarize}
-              style={{ elevation: 8 }}
+              style={{
+                minHeight: 42,
+                shadowColor: "#0f172a",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.06,
+                shadowRadius: 6,
+                elevation: 3,
+              }}
             >
-              <Ionicons name="sparkles" size={16} color="#8b5cf6" />
+              <Ionicons name="sparkles" size={15} color="#8b5cf6" />
               <Text className="text-sm font-semibold text-violet-700">
                 AI Summarize
               </Text>
             </TouchableOpacity>
-            <SummarizeModal
-              visible={summaryModalVisible}
-              title={noteTitle}
-              content={noteContent}
-              onClose={() => setSummaryModalVisible(false)}
-              onAppendToNote={handleAppendSummary}
-              onUnauthorized={() => {
-                setSummaryModalVisible(false);
-                router.push("/login");
-              }}
-            />
-
-            <PolishModal
-              visible={polishModalVisible}
-              content={noteContent}
-              onClose={() => setPolishModalVisible(false)}
-              onReplaceNote={handleReplaceWithPolished}
-              onUnauthorized={() => {
-                setPolishModalVisible(false);
-                router.push("/login");
-              }}
-            />
           </View>
         </View>
+
+        <SummarizeModal
+          visible={summaryModalVisible}
+          title={noteTitle}
+          content={noteContent}
+          onClose={() => setSummaryModalVisible(false)}
+          onAppendToNote={handleAppendSummary}
+          onUnauthorized={() => {
+            setSummaryModalVisible(false);
+            router.push("/login");
+          }}
+        />
+
+        <PolishModal
+          visible={polishModalVisible}
+          content={noteContent}
+          onClose={() => setPolishModalVisible(false)}
+          onReplaceNote={handleReplaceWithPolished}
+          onUnauthorized={() => {
+            setPolishModalVisible(false);
+            router.push("/login");
+          }}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

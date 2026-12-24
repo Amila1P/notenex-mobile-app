@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface PolishModalProps {
   visible: boolean;
@@ -38,6 +39,7 @@ export default function PolishModal({
   onReplaceNote,
   onUnauthorized,
 }: PolishModalProps) {
+  const insets = useSafeAreaInsets();
   const [selectedTone, setSelectedTone] = useState<PolishTone>("professional");
   const [activeTab, setActiveTab] = useState<"polished" | "original">(
     "polished",
@@ -147,8 +149,11 @@ export default function PolishModal({
         }}
       >
         <View
-          className="bg-white rounded-t-3xl p-5 border-t border-white/80"
-          style={{ maxHeight: "86%" }}
+          className="bg-white rounded-t-3xl px-5 pt-4 border-t border-slate-100"
+          style={{
+            maxHeight: "86%",
+            paddingBottom: Math.max(insets.bottom, 16),
+          }}
         >
           {/* Drag Handle */}
           <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-4" />

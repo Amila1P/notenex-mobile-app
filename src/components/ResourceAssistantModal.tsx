@@ -14,6 +14,8 @@ import { useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Dimensions,
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -23,6 +25,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface ResourceAssistantModalProps {
   visible: boolean;
@@ -97,6 +100,7 @@ export default function ResourceAssistantModal({
   onSaveNote,
   onUnauthorized,
 }: ResourceAssistantModalProps) {
+  const insets = useSafeAreaInsets();
   const [selectedFiles, setSelectedFiles] = useState<PendingFile[]>([]);
   const [uploadedResources, setUploadedResources] = useState<
     LocalSessionResource[]
@@ -109,6 +113,7 @@ export default function ResourceAssistantModal({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const scrollRef = useRef<ScrollView>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -118,6 +123,30 @@ export default function ResourceAssistantModal({
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardHeight(0);
+      return;
+    }
+
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible]);
 
   const handleAuthError = async (error: any) => {
     if (error.response?.status === 401) {
@@ -318,6 +347,14 @@ export default function ResourceAssistantModal({
     setErrorMsg(null);
   };
 
+  const screenHeight = Dimensions.get("window").height;
+  const androidBottomOffset =
+    Platform.OS === "android" ? Math.max(0, keyboardHeight) : 0;
+  const cardMaxHeight = Math.max(
+    300,
+    Math.round(screenHeight * 0.88) - androidBottomOffset - insets.top,
+  );
+
   return (
     <Modal
       visible={visible}
@@ -326,18 +363,23 @@ export default function ResourceAssistantModal({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{
           flex: 1,
           backgroundColor: "rgba(15, 23, 42, 0.55)",
           justifyContent: "center",
           alignItems: "center",
-          padding: 16,
+          paddingHorizontal: 16,
+          paddingTop: Math.max(insets.top, 16),
+          paddingBottom:
+            androidBottomOffset > 0
+              ? androidBottomOffset + 12
+              : Math.max(insets.bottom, 16),
         }}
       >
         <View
           className="bg-white w-full rounded-3xl p-5 border border-slate-100"
-          style={{ maxHeight: "88%", maxWidth: 460 }}
+          style={{ maxHeight: cardMaxHeight, maxWidth: 460 }}
         >
           {/* Header */}
           <View className="flex-row justify-between items-center mb-4">
@@ -521,7 +563,8 @@ export default function ResourceAssistantModal({
                   scrollRef.current?.scrollToEnd({ animated: true })
                 }
                 showsVerticalScrollIndicator={false}
-                style={{ maxHeight: 300 }}
+                keyboardShouldPersistTaps="handled"
+                style={{ maxHeight: 300, flexShrink: 1 }}
                 className="mb-3"
               >
                 <View className="gap-3">
@@ -645,22 +688,22 @@ export default function ResourceAssistantModal({
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
                   className="mb-3"
+                  contentContainerStyle={{ gap: 8 }}
                 >
-                  <View className="flex-row gap-2">
-                    {QUICK_PROMPTS.map((chip) => (
-                      <TouchableOpacity
-                        key={chip}
-                        onPress={() => handleAsk(chip)}
-                        disabled={asking}
-                        className="bg-violet-50 border border-violet-200 px-3 py-1.5 rounded-full"
-                      >
-                        <Text className="text-xs font-medium text-violet-700">
-                          {chip}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                  {QUICK_PROMPTS.map((chip) => (
+                    <TouchableOpacity
+                      key={chip}
+                      onPress={() => handleAsk(chip)}
+                      disabled={asking}
+                      className="bg-violet-50 border border-violet-200 px-3.5 py-2 rounded-full"
+                    >
+                      <Text className="text-xs font-medium text-violet-700">
+                        {chip}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
                 </ScrollView>
               )}
 
@@ -673,16 +716,29 @@ export default function ResourceAssistantModal({
                   placeholderTextColor="#94a3b8"
                   editable={!asking}
                   multiline
-                  style={{ maxHeight: 80 }}
-                  className="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 text-sm text-slate-800"
+                  style={{ maxHeight: 80, minHeight: 44 }}
+                  className="flex-1 bg-slate-100 border border-slate-200/70 rounded-2xl px-4 py-2.5 text-sm text-slate-800"
                 />
                 <TouchableOpacity
                   onPress={() => handleAsk()}
                   disabled={asking || !question.trim()}
-                  className="w-11 h-11 rounded-2xl bg-violet-600 items-center justify-center"
+                  activeOpacity={0.85}
                   style={{ opacity: asking || !question.trim() ? 0.5 : 1 }}
                 >
-                  <Ionicons name="send" size={18} color="#fff" />
+                  <LinearGradient
+                    colors={["#06b6d4", "#8b5cf6"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 14,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Ionicons name="send" size={18} color="#fff" />
+                  </LinearGradient>
                 </TouchableOpacity>
               </View>
             </View>

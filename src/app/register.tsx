@@ -11,6 +11,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
+    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
@@ -73,47 +74,77 @@ export default function RegisterScreen() {
     <SafeAreaView className="flex-1 bg-slate-50">
       <LinearGradient
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
-        className="absolute top-0 bottom-0 left-0 right-0"
+        style={StyleSheet.absoluteFill}
       />
 
-      <View className="px-5 pt-2">
+      <View className="px-5 pt-2 pb-1">
         <BackButton onPress={() => router.replace("/")} />
       </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
+        keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
+        style={{ flex: 1 }}
       >
         <ScrollView
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: "center",
-            paddingHorizontal: 24,
-            paddingVertical: 40,
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            paddingBottom: 32,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           {/* Logo / Header */}
-          <View className="items-center mb-8">
-            <View className="w-16 h-16 rounded-2xl bg-white/80 border border-white justify-center items-center mb-3">
-              <Ionicons name="document-text" size={32} color="#8b5cf6" />
-            </View>
-            <Text className="text-3xl font-bold text-slate-800">
+          <View className="items-center mb-7">
+            <LinearGradient
+              colors={["#06b6d4", "#8b5cf6"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 20,
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 14,
+              }}
+            >
+              <Ionicons name="sparkles" size={28} color="#ffffff" />
+            </LinearGradient>
+            <Text className="text-3xl font-bold text-slate-900 tracking-tight">
               Create Account
             </Text>
             <Text className="text-slate-500 mt-1 text-sm">
-              Join NoteNexus and sync your notes
+              Join NoteNex and sync your notes
             </Text>
           </View>
 
           {/* Form Card */}
-          <View className="bg-white/80 border border-white rounded-3xl p-6 gap-y-4">
+          <View
+            className="bg-white border border-slate-200/80 rounded-3xl p-6"
+            style={{
+              shadowColor: "#0f172a",
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: 0.06,
+              shadowRadius: 14,
+              elevation: 3,
+            }}
+          >
             {/* Name */}
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
-              <Feather name="user" size={18} color="#64748b" />
+            <Text className="text-xs font-semibold text-slate-600 mb-1.5 ml-1">
+              Full Name
+            </Text>
+            <View
+              className="flex-row items-center bg-slate-50 border border-slate-200/90 rounded-2xl px-4 mb-4"
+              style={{ minHeight: 50 }}
+            >
+              <Feather name="user" size={18} color="#94a3b8" />
               <TextInput
-                placeholder="Full Name"
+                placeholder="John Doe"
                 placeholderTextColor="#94a3b8"
                 value={name}
                 onChangeText={setName}
@@ -122,10 +153,16 @@ export default function RegisterScreen() {
             </View>
 
             {/* Email */}
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
-              <Feather name="mail" size={18} color="#64748b" />
+            <Text className="text-xs font-semibold text-slate-600 mb-1.5 ml-1">
+              Email Address
+            </Text>
+            <View
+              className="flex-row items-center bg-slate-50 border border-slate-200/90 rounded-2xl px-4 mb-4"
+              style={{ minHeight: 50 }}
+            >
+              <Feather name="mail" size={18} color="#94a3b8" />
               <TextInput
-                placeholder="Email Address"
+                placeholder="you@example.com"
                 placeholderTextColor="#94a3b8"
                 value={email}
                 onChangeText={setEmail}
@@ -136,10 +173,16 @@ export default function RegisterScreen() {
             </View>
 
             {/* Password */}
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
-              <Feather name="lock" size={18} color="#64748b" />
+            <Text className="text-xs font-semibold text-slate-600 mb-1.5 ml-1">
+              Password
+            </Text>
+            <View
+              className="flex-row items-center bg-slate-50 border border-slate-200/90 rounded-2xl px-4 mb-4"
+              style={{ minHeight: 50 }}
+            >
+              <Feather name="lock" size={18} color="#94a3b8" />
               <TextInput
-                placeholder="Password"
+                placeholder="••••••••"
                 placeholderTextColor="#94a3b8"
                 value={password}
                 onChangeText={setPassword}
@@ -154,16 +197,22 @@ export default function RegisterScreen() {
                 <Feather
                   name={showPassword ? "eye-off" : "eye"}
                   size={18}
-                  color="#64748b"
+                  color="#94a3b8"
                 />
               </TouchableOpacity>
             </View>
 
             {/* Confirm Password */}
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
-              <Feather name="shield" size={18} color="#64748b" />
+            <Text className="text-xs font-semibold text-slate-600 mb-1.5 ml-1">
+              Confirm Password
+            </Text>
+            <View
+              className="flex-row items-center bg-slate-50 border border-slate-200/90 rounded-2xl px-4 mb-6"
+              style={{ minHeight: 50 }}
+            >
+              <Feather name="shield" size={18} color="#94a3b8" />
               <TextInput
-                placeholder="Confirm Password"
+                placeholder="••••••••"
                 placeholderTextColor="#94a3b8"
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
@@ -177,13 +226,19 @@ export default function RegisterScreen() {
               onPress={handleRegister}
               disabled={loading}
               activeOpacity={0.85}
-              className="mt-2"
             >
               <LinearGradient
                 colors={["#06b6d4", "#8b5cf6"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                className="py-3.5 rounded-2xl items-center justify-center"
+                style={{
+                  minHeight: 52,
+                  paddingVertical: 14,
+                  paddingHorizontal: 20,
+                  borderRadius: 18,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
                 {loading ? (
                   <ActivityIndicator size="small" color="#fff" />

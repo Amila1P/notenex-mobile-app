@@ -23,16 +23,21 @@ import {
   Alert,
   Modal,
   Platform,
-  SafeAreaView,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 export default function Dashboard() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -267,31 +272,45 @@ export default function Dashboard() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-50">
+    <SafeAreaView className="flex-1 bg-slate-50" edges={["top", "left", "right"]}>
       {/* Background Gradient */}
       <LinearGradient
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
-        className="absolute top-0 bottom-0 left-0 right-0"
+        style={StyleSheet.absoluteFill}
       />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         className="px-5"
         contentContainerStyle={{
-          paddingTop: Platform.OS === "android" ? 40 : 20,
-          paddingBottom: 100,
+          paddingTop: 12,
+          paddingBottom: 160 + insets.bottom,
         }}
       >
         {/* Header Section */}
-        <View className="flex-row justify-between items-center mb-6">
+        <View className="flex-row justify-between items-center mb-5">
           <View>
-            <Text className="text-base text-slate-600 font-medium mb-1">
+            <Text className="text-sm text-slate-600 font-medium mb-1">
               Hello, Dear!
             </Text>
-            <View className="flex-row items-center gap-2">
-              <Ionicons name="document-text" size={24} color="#8b5cf6" />
-              <Text className="text-2xl font-bold text-violet-700">
+            <View className="flex-row items-center gap-2.5">
+              <LinearGradient
+                colors={["#06b6d4", "#8b5cf6"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="sparkles" size={18} color="#ffffff" />
+              </LinearGradient>
+              <Text className="text-2xl font-bold text-slate-900 tracking-tight">
                 NoteNex
               </Text>
             </View>
@@ -302,7 +321,14 @@ export default function Dashboard() {
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Open profile menu"
-            className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-slate-200"
+            className="w-11 h-11 rounded-full bg-slate-800 justify-center items-center border-2 border-white"
+            style={{
+              shadowColor: "#0f172a",
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: 0.14,
+              shadowRadius: 6,
+              elevation: 3,
+            }}
           >
             <Text className="text-white text-lg font-bold">A</Text>
           </TouchableOpacity>
@@ -310,22 +336,23 @@ export default function Dashboard() {
 
         {/* Search Bar */}
         <View
-          className="flex-row items-center bg-white rounded-2xl px-3 py-2.5 mb-6"
+          className="flex-row items-center bg-white rounded-2xl px-4 mb-4 border border-slate-200/80"
           style={{
-            shadowColor: "#8b5cf6",
+            minHeight: 50,
+            shadowColor: "#0f172a",
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.05,
             shadowRadius: 10,
-            elevation: 3,
+            elevation: 2,
           }}
         >
-          <Feather name="search" size={20} color="#64748b" className="mr-2" />
+          <Feather name="search" size={19} color="#64748b" />
           <TextInput
             placeholder="Search notes or Ask AI..."
             placeholderTextColor="#94a3b8"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            className="flex-1 text-base text-slate-800"
+            className="flex-1 ml-2.5 text-base text-slate-800"
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity
@@ -334,7 +361,7 @@ export default function Dashboard() {
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Clear search"
-              className="mr-2"
+              className="ml-2"
             >
               <Feather name="x" size={18} color="#64748b" />
             </TouchableOpacity>
@@ -347,17 +374,17 @@ export default function Dashboard() {
             setResourceModalVisible(true);
           }}
           activeOpacity={0.85}
-          className="mx-4 mb-3 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 flex-row items-center justify-between"
+          className="mb-5 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3.5 flex-row items-center justify-between"
         >
           <View className="flex-row items-center gap-3 flex-1">
-            <View className="w-9 h-9 rounded-xl bg-violet-600 items-center justify-center">
+            <View className="w-10 h-10 rounded-xl bg-violet-600 items-center justify-center">
               <Ionicons name="folder-open" size={18} color="#fff" />
             </View>
-            <View className="flex-1">
+            <View className="flex-1 pr-2">
               <Text className="text-sm font-bold text-slate-800">
                 Ask Resources & Extract Tasks
               </Text>
-              <Text className="text-xs text-slate-500">
+              <Text className="text-xs text-slate-500 mt-0.5">
                 Upload PDFs, images or notes and query with AI
               </Text>
             </View>
@@ -394,7 +421,7 @@ export default function Dashboard() {
                 <TouchableOpacity
                   onPress={() => setSearchQuery("")}
                   activeOpacity={0.85}
-                  className="mt-5 bg-white border border-slate-200 rounded-xl px-5 py-3"
+                  className="mt-5 bg-white border border-slate-200 rounded-2xl px-5 py-3"
                 >
                   <Text className="font-bold text-violet-700">Clear Search</Text>
                 </TouchableOpacity>
@@ -402,15 +429,22 @@ export default function Dashboard() {
                 <TouchableOpacity
                   onPress={() => router.push("/create")}
                   activeOpacity={0.85}
-                  className="mt-5 rounded-xl overflow-hidden"
+                  className="mt-5"
                 >
                   <LinearGradient
                     colors={["#06b6d4", "#8b5cf6"]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
-                    className="px-5 py-3"
+                    style={{
+                      minHeight: 48,
+                      paddingHorizontal: 22,
+                      paddingVertical: 12,
+                      borderRadius: 16,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
                   >
-                    <Text className="text-white font-bold">
+                    <Text className="text-white font-bold text-sm">
                       Create Your First Note
                     </Text>
                   </LinearGradient>
@@ -446,7 +480,7 @@ export default function Dashboard() {
       <View
         style={{
           position: "absolute",
-          bottom: 28,
+          bottom: Math.max(insets.bottom + 16, 28),
           right: 20,
           alignItems: "flex-end",
           gap: 12,
@@ -462,12 +496,16 @@ export default function Dashboard() {
         >
           {/* Left Side Label */}
           <View
-            className="bg-white px-3.5 py-4 rounded-full border border-slate-200"
+            className="bg-white border border-slate-200 justify-center"
             style={{
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.12,
-              shadowRadius: 4,
+              minHeight: 46,
+              paddingHorizontal: 16,
+              paddingVertical: 11,
+              borderRadius: 999,
+              shadowColor: "#0f172a",
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: 0.1,
+              shadowRadius: 8,
               elevation: 4,
             }}
           >
@@ -485,6 +523,7 @@ export default function Dashboard() {
               width: 56,
               height: 56,
               borderRadius: 28,
+              backgroundColor: "#8b5cf6",
               shadowColor: "#8b5cf6",
               shadowOffset: { width: 0, height: 4 },
               shadowOpacity: 0.35,
@@ -504,7 +543,7 @@ export default function Dashboard() {
                 alignItems: "center",
               }}
             >
-              <Ionicons name="sparkles" size={28} color="#fff" />
+              <Ionicons name="sparkles" size={26} color="#fff" />
             </LinearGradient>
           </View>
         </TouchableOpacity>
@@ -513,7 +552,6 @@ export default function Dashboard() {
         <TouchableOpacity
           onPress={() => router.push("/create")}
           activeOpacity={0.85}
-          className="w-14 h-14 rounded-full bg-slate-900 justify-center items-center"
           style={{
             width: 56,
             height: 56,
@@ -551,9 +589,19 @@ export default function Dashboard() {
 
       {/* Undo Archive Snackbar */}
       {undoNote && (
-        <View className="absolute bottom-28 left-5 right-5 bg-slate-900 rounded-2xl px-4 py-3.5 flex-row justify-between items-center">
+        <View
+          className="absolute left-5 right-5 bg-slate-900 rounded-2xl px-4 py-3.5 flex-row justify-between items-center"
+          style={{
+            bottom: Math.max(insets.bottom + 96, 112),
+            shadowColor: "#0f172a",
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.2,
+            shadowRadius: 12,
+            elevation: 8,
+          }}
+        >
           <Text className="text-white text-sm font-medium">Note archived</Text>
-          <TouchableOpacity onPress={handleUndoArchive}>
+          <TouchableOpacity onPress={handleUndoArchive} hitSlop={8}>
             <Text className="text-cyan-400 font-bold text-sm">UNDO</Text>
           </TouchableOpacity>
         </View>
@@ -572,12 +620,12 @@ export default function Dashboard() {
           className="flex-1 bg-black/20"
         >
           <View
-            className="absolute right-5 bg-white rounded-2xl p-2 w-52 border border-slate-100"
+            className="absolute right-5 bg-white rounded-2xl p-2 w-52 border border-slate-200/80"
             style={{
-              top: Platform.OS === "android" ? 95 : 105,
-              shadowColor: "#000",
+              top: insets.top + 64,
+              shadowColor: "#0f172a",
               shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.12,
+              shadowOpacity: 0.14,
               shadowRadius: 16,
               elevation: 8,
             }}

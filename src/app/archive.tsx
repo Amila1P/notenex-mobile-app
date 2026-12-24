@@ -8,6 +8,7 @@ import {
     ActivityIndicator,
     Alert,
     ScrollView,
+    StyleSheet,
     Text,
     TouchableOpacity,
     View,
@@ -67,15 +68,22 @@ export default function ArchiveScreen() {
     <SafeAreaView className="flex-1 bg-slate-50">
       <LinearGradient
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
-        className="absolute top-0 bottom-0 left-0 right-0"
+        style={StyleSheet.absoluteFill}
       />
 
       {/* Header */}
-      <View
-        className="flex-row items-center px-5 pt-2 pb-4 gap-4"
-      >
+      <View className="flex-row items-center justify-between px-5 pt-2 pb-4 relative">
         <BackButton onPress={() => router.replace("/")} />
-        <Text className="text-xl font-bold text-slate-800">Archived Notes</Text>
+        <View
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          className="justify-center items-center pb-2"
+        >
+          <Text className="text-lg font-bold text-slate-800">
+            Archived Notes
+          </Text>
+        </View>
+        <View className="w-11 h-11" />
       </View>
 
       <ScrollView
@@ -86,10 +94,13 @@ export default function ArchiveScreen() {
         {loading ? (
           <ActivityIndicator size="large" color="#8b5cf6" className="mt-10" />
         ) : archivedNotes.length === 0 ? (
-          <View className="items-center mt-20">
+          <View className="items-center px-6 mt-20">
             <Feather name="archive" size={44} color="#94a3b8" />
-            <Text className="text-slate-500 mt-3 text-base">
-              No archived notes yet.
+            <Text className="text-lg font-bold text-slate-700 mt-4 text-center">
+              No archived notes yet
+            </Text>
+            <Text className="text-sm text-slate-500 mt-1 text-center">
+              Notes you archive will appear here for safekeeping.
             </Text>
           </View>
         ) : (
@@ -97,20 +108,28 @@ export default function ArchiveScreen() {
             {archivedNotes.map((note) => (
               <View
                 key={note._id}
-                className="bg-white/80 border border-white rounded-2xl p-4"
+                className="bg-white border border-slate-200 rounded-2xl p-4"
+                style={{
+                  shadowColor: "#0f172a",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.05,
+                  shadowRadius: 8,
+                  elevation: 2,
+                }}
               >
                 <Text className="text-base font-bold text-slate-800 mb-1">
                   {note.title}
                 </Text>
-                <Text className="text-sm text-slate-600 mb-3" numberOfLines={3}>
+                <Text className="text-sm text-slate-600 mb-3 leading-5" numberOfLines={3}>
                   {note.content}
                 </Text>
-                <View className="flex-row justify-end gap-3 pt-2 border-t border-slate-200/60">
+                <View className="flex-row justify-end gap-2.5 pt-3 border-t border-slate-100">
                   <TouchableOpacity
                     onPress={() => handleRestore(note._id)}
                     activeOpacity={0.8}
                     hitSlop={6}
-                    className="min-h-11 flex-row items-center gap-1.5 bg-violet-100 px-3 py-2 rounded-xl"
+                    style={{ minHeight: 40 }}
+                    className="flex-row items-center gap-1.5 bg-violet-50 border border-violet-200 px-3.5 rounded-xl"
                   >
                     <Feather name="rotate-ccw" size={14} color="#7c3aed" />
                     <Text className="text-violet-700 font-semibold text-xs">
@@ -121,7 +140,8 @@ export default function ArchiveScreen() {
                     onPress={() => handleDelete(note._id)}
                     activeOpacity={0.8}
                     hitSlop={6}
-                    className="min-h-11 flex-row items-center gap-1.5 bg-red-50 px-3 py-2 rounded-xl"
+                    style={{ minHeight: 40 }}
+                    className="flex-row items-center gap-1.5 bg-red-50 border border-red-200 px-3.5 rounded-xl"
                   >
                     <Feather name="trash-2" size={14} color="#ef4444" />
                     <Text className="text-red-600 font-semibold text-xs">
