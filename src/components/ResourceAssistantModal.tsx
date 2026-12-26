@@ -1,31 +1,32 @@
 import {
-    askResourcesWithAI,
-    ResourceChatTurn,
-    UploadedResource,
-    uploadResourcesWithAI,
+  askResourcesWithAI,
+  ResourceChatTurn,
+  UploadedResource,
+  uploadResourcesWithAI,
 } from "@/api/aiApi";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    Keyboard,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppLogo from "./AppLogo";
 
 interface ResourceAssistantModalProps {
   visible: boolean;
@@ -115,7 +116,7 @@ export default function ResourceAssistantModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -396,7 +397,7 @@ export default function ResourceAssistantModal({
                   alignItems: "center",
                 }}
               >
-                <Ionicons name="folder-open" size={18} color="#fff" />
+                <AppLogo size={24} />
               </LinearGradient>
               <View className="flex-1">
                 <Text className="text-lg font-bold text-slate-800">

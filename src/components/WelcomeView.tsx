@@ -1,8 +1,9 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AppLogo from "./AppLogo";
 
 interface WelcomeViewProps {
   onLoginPress: () => void;
@@ -44,7 +45,7 @@ export default function WelcomeView({
                 marginBottom: 16,
               }}
             >
-              <Ionicons name="sparkles" size={30} color="#ffffff" />
+              <AppLogo size={68} />
             </LinearGradient>
 
             <Text className="text-3xl font-bold text-slate-900 tracking-tight">
@@ -54,8 +55,8 @@ export default function WelcomeView({
               className="text-sm text-slate-500 text-center mt-2 leading-5"
               style={{ maxWidth: 305 }}
             >
-              Write smarter, organize faster, and unlock insights from your notes
-              and resources with AI.
+              Write smarter, organize faster, and unlock insights from your
+              notes and resources with AI.
             </Text>
           </View>
 

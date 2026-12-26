@@ -1,6 +1,6 @@
 import { generateNoteWithAI } from "@/api/aiApi";
 import { createNote } from "@/api/noteApi";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
@@ -19,6 +19,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppLogo from "./AppLogo";
 
 interface AiAssistModalProps {
   visible: boolean;
@@ -229,7 +230,7 @@ export default function AiAssistModal({
                   alignItems: "center",
                 }}
               >
-                <Ionicons name="sparkles" size={18} color="#fff" />
+                <AppLogo size={24} />
               </LinearGradient>
               <View className="flex-1">
                 <Text className="text-lg font-bold text-slate-800">

@@ -1,21 +1,22 @@
 import { loginUser, registerUser } from "@/api/authApi";
+import AppLogo from "@/components/AppLogo";
 import BackButton from "@/components/BackButton";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -113,7 +114,7 @@ export default function RegisterScreen() {
                 marginBottom: 14,
               }}
             >
-              <Ionicons name="sparkles" size={28} color="#ffffff" />
+              <AppLogo size={64} />
             </LinearGradient>
             <Text className="text-3xl font-bold text-slate-900 tracking-tight">
               Create Account
@@ -192,7 +193,9 @@ export default function RegisterScreen() {
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
                 hitSlop={10}
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                accessibilityLabel={
+                  showPassword ? "Hide password" : "Show password"
+                }
               >
                 <Feather
                   name={showPassword ? "eye-off" : "eye"}

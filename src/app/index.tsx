@@ -8,14 +8,12 @@ import {
   unarchiveNote,
 } from "@/api/noteApi";
 import AiAssistModal from "@/components/AiAssistModal";
+import AppLogo from "@/components/AppLogo";
 import ResourceAssistantModal from "@/components/ResourceAssistantModal";
 import SwipeableNoteCard from "@/components/SwipeableNoteCard";
 import WelcomeHighlightMedia from "@/components/WelcomeHighlightMedia";
 import WelcomeView from "@/components/WelcomeView";
-import {
-  formatNoteCardDate,
-  groupNotesByDate,
-} from "@/utils/groupNotesByDate";
+import { formatNoteCardDate, groupNotesByDate } from "@/utils/groupNotesByDate";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -26,7 +24,6 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -285,7 +282,10 @@ export default function Dashboard() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-50" edges={["top", "left", "right"]}>
+    <SafeAreaView
+      className="flex-1 bg-slate-50"
+      edges={["top", "left", "right"]}
+    >
       {/* Background Gradient */}
       <LinearGradient
         colors={["#e0f2fe", "#fdf4ff", "#e0e7ff"]}
@@ -321,7 +321,7 @@ export default function Dashboard() {
                   justifyContent: "center",
                 }}
               >
-                <Ionicons name="sparkles" size={18} color="#ffffff" />
+                <AppLogo size={24} />
               </LinearGradient>
               <Text className="text-2xl font-bold text-slate-900 tracking-tight">
                 NoteNex
@@ -408,116 +408,113 @@ export default function Dashboard() {
         {/* Notes Grid */}
         {loading ? (
           <ActivityIndicator size="large" color="#8b5cf6" className="mt-20" />
+        ) : filteredNotes.length === 0 ? (
+          <View className="items-center px-6 mt-16">
+            <Feather
+              name={searchQuery.trim() ? "search" : "file-text"}
+              size={42}
+              color="#94a3b8"
+            />
+            <Text className="text-lg font-bold text-slate-700 mt-4 text-center">
+              {searchQuery.trim()
+                ? "No notes match your search"
+                : notes.length === 0
+                  ? "Your notes start here"
+                  : "No active notes"}
+            </Text>
+            <Text className="text-sm text-slate-500 mt-1 text-center">
+              {searchQuery.trim()
+                ? "Try another search or clear the current query."
+                : notes.length === 0
+                  ? "Create a note to keep your ideas organized."
+                  : "Your notes may be in the archive."}
+            </Text>
+            {searchQuery.trim() ? (
+              <TouchableOpacity
+                onPress={() => setSearchQuery("")}
+                activeOpacity={0.85}
+                className="mt-5 bg-white border border-slate-200 rounded-2xl px-5 py-3"
+              >
+                <Text className="font-bold text-violet-700">Clear Search</Text>
+              </TouchableOpacity>
+            ) : notes.length === 0 ? (
+              <TouchableOpacity
+                onPress={() => router.push("/create")}
+                activeOpacity={0.85}
+                className="mt-5"
+              >
+                <LinearGradient
+                  colors={["#06b6d4", "#8b5cf6"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{
+                    minHeight: 48,
+                    paddingHorizontal: 22,
+                    paddingVertical: 12,
+                    borderRadius: 16,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text className="text-white font-bold text-sm">
+                    Create Your First Note
+                  </Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         ) : (
-          filteredNotes.length === 0 ? (
-            <View className="items-center px-6 mt-16">
-              <Feather
-                name={searchQuery.trim() ? "search" : "file-text"}
-                size={42}
-                color="#94a3b8"
-              />
-              <Text className="text-lg font-bold text-slate-700 mt-4 text-center">
-                {searchQuery.trim()
-                  ? "No notes match your search"
-                  : notes.length === 0
-                    ? "Your notes start here"
-                    : "No active notes"}
-              </Text>
-              <Text className="text-sm text-slate-500 mt-1 text-center">
-                {searchQuery.trim()
-                  ? "Try another search or clear the current query."
-                  : notes.length === 0
-                    ? "Create a note to keep your ideas organized."
-                    : "Your notes may be in the archive."}
-              </Text>
-              {searchQuery.trim() ? (
-                <TouchableOpacity
-                  onPress={() => setSearchQuery("")}
-                  activeOpacity={0.85}
-                  className="mt-5 bg-white border border-slate-200 rounded-2xl px-5 py-3"
-                >
-                  <Text className="font-bold text-violet-700">Clear Search</Text>
-                </TouchableOpacity>
-              ) : notes.length === 0 ? (
-                <TouchableOpacity
-                  onPress={() => router.push("/create")}
-                  activeOpacity={0.85}
-                  className="mt-5"
-                >
-                  <LinearGradient
-                    colors={["#06b6d4", "#8b5cf6"]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={{
-                      minHeight: 48,
-                      paddingHorizontal: 22,
-                      paddingVertical: 12,
-                      borderRadius: 16,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Text className="text-white font-bold text-sm">
-                      Create Your First Note
-                    </Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          ) : (
-            <View>
-              {groupedNotes.map((group, groupIndex) => (
-                <View
-                  key={group.title}
-                  className={groupIndex === 0 ? "mt-2" : "mt-5"}
-                >
-                  {/* Section Header */}
-                  <View className="flex-row items-center justify-between px-1 mb-2.5">
-                    <Text className="text-[11px] font-bold tracking-wider text-slate-500">
-                      {group.title}
-                    </Text>
-                    <Text className="text-[11px] font-semibold text-slate-400">
-                      {group.notes.length}
-                    </Text>
-                  </View>
-
-                  {/* Standalone Rectangular Cards */}
-                  <View style={{ width: "100%" }}>
-                    {group.notes.map((note, idx) => (
-                      <View
-                        key={note._id}
-                        style={{
-                          marginBottom:
-                            idx === group.notes.length - 1 ? 0 : 10,
-                        }}
-                      >
-                        <SwipeableNoteCard
-                          note={note}
-                          formattedDate={formatNoteCardDate(
-                            note.updatedAt || note.createdAt,
-                          )}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/note/[id]",
-                              params: {
-                                id: note._id,
-                                title: note.title,
-                                content: note.content,
-                                updatedAt: note.updatedAt ?? "",
-                                createdAt: note.createdAt ?? "",
-                              },
-                            })
-                          }
-                          onMorePress={() => handleNoteActions(note)}
-                          onArchive={handleArchiveWithUndo}
-                        />
-                      </View>
-                    ))}
-                  </View>
+          <View>
+            {groupedNotes.map((group, groupIndex) => (
+              <View
+                key={group.title}
+                className={groupIndex === 0 ? "mt-2" : "mt-5"}
+              >
+                {/* Section Header */}
+                <View className="flex-row items-center justify-between px-1 mb-2.5">
+                  <Text className="text-[11px] font-bold tracking-wider text-slate-500">
+                    {group.title}
+                  </Text>
+                  <Text className="text-[11px] font-semibold text-slate-400">
+                    {group.notes.length}
+                  </Text>
                 </View>
-              ))}
-            </View>
-          )
+
+                {/* Standalone Rectangular Cards */}
+                <View style={{ width: "100%" }}>
+                  {group.notes.map((note, idx) => (
+                    <View
+                      key={note._id}
+                      style={{
+                        marginBottom: idx === group.notes.length - 1 ? 0 : 10,
+                      }}
+                    >
+                      <SwipeableNoteCard
+                        note={note}
+                        formattedDate={formatNoteCardDate(
+                          note.updatedAt || note.createdAt,
+                        )}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/note/[id]",
+                            params: {
+                              id: note._id,
+                              title: note.title,
+                              content: note.content,
+                              updatedAt: note.updatedAt ?? "",
+                              createdAt: note.createdAt ?? "",
+                            },
+                          })
+                        }
+                        onMorePress={() => handleNoteActions(note)}
+                        onArchive={handleArchiveWithUndo}
+                      />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
         )}
       </ScrollView>
 
@@ -731,6 +728,12 @@ export default function Dashboard() {
                 </Text>
               </TouchableOpacity>
             )}
+            <View className="mt-2 flex-row items-center justify-center gap-2 border-t border-slate-100 pt-2.5">
+              <AppLogo size={18} borderRadius={5} />
+              <Text className="text-xs font-medium text-slate-400">
+                NoteNex v1.0.0
+              </Text>
+            </View>
           </View>
         </TouchableOpacity>
       </Modal>
