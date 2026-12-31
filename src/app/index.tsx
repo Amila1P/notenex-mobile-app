@@ -309,20 +309,7 @@ export default function Dashboard() {
               Hello, Dear!
             </Text>
             <View className="flex-row items-center gap-2.5">
-              <LinearGradient
-                colors={["#06b6d4", "#8b5cf6"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <AppLogo size={24} />
-              </LinearGradient>
+              <AppLogo size={38} borderRadius={11} />
               <Text className="text-2xl font-bold text-slate-900 tracking-tight">
                 NoteNex
               </Text>
