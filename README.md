@@ -1,56 +1,190 @@
-# Welcome to your Expo app 👋
+<div align="center">
+  <img src="./assets/icon.png" alt="NoteNex Logo" width="104" height="104" style="border-radius: 24px;" />
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# NoteNex
 
-## Get started
+**AI-powered note-taking mobile app built with React Native, Expo, and TypeScript.**
 
-1. Install dependencies
+![Version](https://img.shields.io/badge/version-v1.0.0-7c3aed?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Android%20APK-0e7490?style=flat-square)
+![Expo](https://img.shields.io/badge/Expo-React%20Native-0f172a?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-Typed%20Routes-3178c6?style=flat-square)
+![NativeWind](https://img.shields.io/badge/Styling-NativeWind-06b6d4?style=flat-square)
+
+</div>
+
+---
+
+## Overview
+
+**NoteNex** is a mobile note-taking app designed with a clean light cyan-violet interface. It combines everyday note management with AI-assisted note creation, writing polish, summarization, and document-based Q&A and task extraction, backed by a separately deployed cloud REST API.
+
+---
+
+## Features
+
+### Onboarding & Authentication
+
+- **Branded Launch Experience:** Custom NoteNex app icon, splash screen (`expo-splash-screen`), and a welcome screen featuring video playback (`expo-video`).
+- **Account Authentication:** Login and Registration screens connected to the deployed backend API.
+- **Token-Based Sessions:** Auth tokens are stored locally using `AsyncStorage` (`userToken`) and attached automatically to API requests via an Axios `x-auth-token` interceptor.
+- **Profile Menu:** Avatar dropdown on the dashboard with logout support and app version footer (`NoteNex v1.0.0`).
+
+### Notes Dashboard & Organization
+
+- **Date-Grouped Note List:** Notes are organized automatically into `TODAY`, `YESTERDAY`, `THIS WEEK`, and `EARLIER` sections.
+- **Standalone Rectangular Cards:** Full-width rounded note cards displaying each note's title, text preview, and saved date.
+- **Swipe-to-Archive & Archive Screen:** Swipe notes on the dashboard to archive them and view archived items inside the dedicated Archive screen.
+- **Dashboard Search Bar:** Quick search input bar on the home screen.
+
+### Note Editor & Timestamps
+
+- **Create, Edit & Delete:** Clean editor screens with live character counts, save actions, and note deletion.
+- **Consistent Date & Time Display:**
+  - **List Cards:** Short day name and numeric date (e.g., `Fri, 25 Dec 2026`) across all date groups.
+  - **Note Detail View:** Full weekday, date, and saved time (e.g., `Friday, 25 Dec 2026 • 10:24 PM`), updated immediately after saving.
+
+### AI Note Assistance
+
+- **Create Note with AI:** Floating AI button (`Create Note with AI`) opening an assistant modal with quick-prompt chips for generating notes.
+- **AI Summarize:** Generate concise summaries directly inside the note editor.
+- **Polish:** Improve writing clarity and grammar directly inside the note editor.
+
+### Ask Resources & Extract Tasks
+
+- **Document & Media Q&A:** Upload PDFs, images, or notes inside the Resource Assistant modal to ask questions and extract actionable tasks using AI.
+- **Local Attachment Reopening:** Uploaded resources are stored locally in the app's document directory (`notenex-resources/` via `expo-file-system/legacy`) and can be reopened directly from `"Open:"` chips inside linked notes.
+
+---
+
+## Download & Install (Android)
+
+1. Open the **Releases** section of this repository.
+2. Under **NoteNex v1.0.0**, download **`NoteNex-v1.0.0.apk`** from the **Assets** list.
+3. Open the downloaded file on your Android device (Android Settings may ask you to allow **Install unknown apps** for your browser or Files app).
+4. Launch **NoteNex** and create an account or sign in.
+
+---
+
+## Tech Stack
+
+| Layer                | Technology                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Framework            | React Native, Expo (`typedRoutes` & `reactCompiler` enabled)                                                                |
+| Navigation           | Expo Router (file-based routing)                                                                                            |
+| Language             | TypeScript                                                                                                                  |
+| Styling              | NativeWind                                                                                                                  |
+| Networking           | Axios (`src/api/apiClient.ts`)                                                                                              |
+| Local Storage        | `@react-native-async-storage/async-storage`                                                                                 |
+| Icons                | `@expo/vector-icons` (`Feather`, `Ionicons`)                                                                                |
+| Expo Modules         | `expo-file-system`, `expo-image`, `expo-splash-screen`, `expo-status-bar`, `expo-web-browser`, `expo-sharing`, `expo-video` |
+| Build & Distribution | EAS Build (Android preview `.apk`)                                                                                          |
+| Backend              | Separate cloud-deployed REST API configured via `EXPO_PUBLIC_API_URL`                                                       |
+
+---
+
+## Project Structure
+
+```text
+notenex-mobile/
+├── assets/
+│   └── icon.png                        # App icon, splash graphic & in-app logo
+├── src/
+│   ├── api/
+│   │   ├── apiClient.ts                # Axios instance & x-auth-token interceptor
+│   │   └── noteApi.ts                  # Note API requests and types
+│   ├── app/
+│   │   ├── _layout.tsx                 # Root layout & splash-screen handling
+│   │   ├── index.tsx                   # Date-grouped dashboard & FAB controls
+│   │   ├── login.tsx                   # Login screen
+│   │   ├── register.tsx                # Registration screen
+│   │   ├── create.tsx                  # New note editor
+│   │   ├── archive.tsx                 # Archived notes screen
+│   │   └── note/
+│   │       └── [id].tsx                # Edit note, timestamps, AI tools & file chips
+│   ├── components/
+│   │   ├── AppLogo.tsx                 # Reusable rounded NoteNex logo component
+│   │   ├── WelcomeView.tsx             # Welcome onboarding view with video
+│   │   ├── SwipeableNoteCard.tsx       # Rectangular note card with swipe-to-archive
+│   │   ├── AiAssistModal.tsx           # AI note generation modal & quick prompts
+│   │   └── ResourceAssistantModal.tsx  # PDF/image/note Q&A & task extraction modal
+│   └── utils/
+│       └── groupNotesByDate.ts         # Date grouping & timestamp formatting helpers
+├── app.json                            # Expo configuration (com.amila.notenex, v1.0.0)
+├── eas.json                            # EAS Build profiles (preview APK, production)
+└── package.json
+```
+
+---
+
+## Getting Started (Local Development)
+
+### Prerequisites
+
+- Node.js and npm
+- Expo CLI (via `npx expo`)
+- Expo Go on an Android device (or an Android emulator)
+- A running backend URL compatible with the NoteNex API
+
+### Setup & Run
+
+1. Clone this repository using the URL from the **Code** button above and move into the project folder:
+
+   ```bash
+   cd notenex-mobile
+   ```
+
+2. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+3. Create a `.env` file in the project root with your backend API URL (do not commit `.env` to Git):
 
-   ```bash
-   npx expo start
+   ```env
+   EXPO_PUBLIC_API_URL=https://your-backend-url
    ```
 
-In the output, you'll find options to open the app in a
+   Match the exact base path format expected by `noteApi.ts` (including `/api` if your backend routes are mounted under it).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+4. Start the development server:
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   ```bash
+   npx expo start -c
+   ```
 
-## Get a fresh project
+5. Run TypeScript checks before committing changes:
+   ```bash
+   npx tsc --noEmit
+   ```
 
-When you're ready, run:
+---
 
-```bash
-npm run reset-project
-```
+## Building the Android APK (EAS Build)
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+1. Install EAS CLI and log in to your Expo account:
 
-### Other setup steps
+   ```bash
+   npm install -g eas-cli
+   eas login
+   ```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+2. Set **`EXPO_PUBLIC_API_URL`** in your Expo project's **Environment Variables** dashboard for the **`Preview`** (and **`Production`**) environments so the cloud build embeds the live backend URL.
 
-## Learn more
+3. Build the standalone `.apk`:
+   ```bash
+   eas build -p android --profile preview
+   ```
 
-To learn more about developing your project with Expo, look at the following resources:
+---
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## App Configuration Highlights
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Version:** `1.0.0` (`versionCode: 1`)
+- **Android Package:** `com.amila.notenex`
+- **URL Scheme:** `notenex`
+- **Orientation:** Portrait
+- **UI Style:** Light (`userInterfaceStyle: "light"`)
+- **Keyboard Mode (Android):** `resize`
+- **Splash Screen:** `#f8fafc` background with centered `./assets/icon.png` (`imageWidth: 180`, `resizeMode: "contain"`)
